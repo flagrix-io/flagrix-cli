@@ -19,8 +19,9 @@ const INSTALL_TIME_TYPES: ReadonlySet<GitHubFinding["type"]> = new Set([
   "TYPOSQUAT_PACKAGE"
 ])
 
-/** Detection rules that match package.json install hooks. */
-const INSTALL_HOOK_RULE = /^SUPPLY_CHAIN_(?:PRE|POST)?INSTALL_/
+/** Detection rules that match package.json install hooks or npm 12 install-time policies. */
+const INSTALL_HOOK_RULE =
+  /^(?:SUPPLY_CHAIN_(?:PRE|POST)?INSTALL_|NPM_(?:EXTENSION|ALLOW_SCRIPTS|DANGEROUSLY_ALLOW_ALL_SCRIPTS))/
 
 const VERDICT_SEVERITIES: ReadonlySet<GitHubFinding["severity"]> = new Set(["critical", "high", "medium"])
 

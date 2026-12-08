@@ -37,7 +37,11 @@ fails with exit 1, so it never returns a partial result.
 claude mcp add flagrix -- npx -y flagrix mcp
 ```
 
-Tools exposed: `scan_github_repo {target, ref?}` and `scan_github_user {username}`.
+Tools exposed: `scan_github_repo {target, ref?, tarball?}` and
+`scan_github_user {username}`. Both declare read-only MCP tool annotations
+(`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`,
+`openWorldHint: true`) and return `structuredContent` (including `summary`,
+`verdict`, `executedConfigFloor`, and `rulesVersion`) alongside the text blocks.
 Set `GITHUB_TOKEN` in the environment to raise rate limits / scan private repos.
 
 Suggested agent instruction (CLAUDE.md or system prompt):
@@ -89,6 +93,12 @@ the scan ran, so a push between the scan and the clone is not covered. Other
 branches and tags the clone fetches but doesn't check out are not scanned, and
 neither is anything you check out afterwards — scan those with
 `npx flagrix scan <repo> --ref <ref>`.
+
+When the hook blocks a clone (exit 2), it prints the verdict, the verdict-floor
+reason when a config that runs as code raised a low score to MEDIUM, up to three
+top findings (sanitized and capped so repo-controlled filenames or descriptions
+cannot inject lines into the hook output), and the detection rules version to
+stderr.
 
 ## CI
 

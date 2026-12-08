@@ -139,8 +139,12 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 - `rulesVersion` is the version of the detection rules the scan ran with
   (for example `"2026.11.25.001"`); the human output ends with the same
   version. Two scans of one commit under different rules can disagree.
+- `executedConfigFloor` is present when the score alone would read low, but a
+  strong finding in a config that runs as code raised the verdict to
+  `"medium"`; it lists the `files` and a one-line `reason`.
 
-The MCP tool's JSON block carries the same fields.
+The MCP tool's JSON block and `structuredContent` carry the same fields (plus
+the plain-text `summary`).
 
 Set a token to make this rare: `GITHUB_TOKEN` raises the budget to 5,000/h.
 
@@ -151,9 +155,11 @@ claude mcp add flagrix -- npx -y flagrix mcp
 ```
 
 Tools: `scan_github_repo` (`target`, `ref`, `tarball` — default `true`, `false`
-reads file by file), `scan_github_user`. A Claude Code hook that gates every
-`git clone` on a scan ships in [hooks/](hooks/) — see
-[docs/agent-gating.md](docs/agent-gating.md).
+reads file by file), `scan_github_user`. Both tools declare read-only MCP
+annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`,
+`openWorldHint: true`) and return `structuredContent` alongside the text blocks.
+A Claude Code hook that gates every `git clone` on a scan ships in
+[hooks/](hooks/) — see [docs/agent-gating.md](docs/agent-gating.md).
 
 ## Tokens & rate limits
 

@@ -1,6 +1,6 @@
 import { scanGitHubRepo } from "@flagrix/scanner-core"
 
-import { parseRepoTarget } from "../lib/github-url.js"
+import { parseRepoTargetWithTail, resolveRepoBranch } from "../lib/github-url.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
 import { renderRepoResult } from "../lib/render.js"
@@ -23,15 +23,17 @@ export interface ScanOptions {
 
 /** `flagrix scan <url|owner/repo>` — returns the process exit code. */
 export async function runScan(target: string, options: ScanOptions): Promise<number> {
-  let repo
+  let parsed
   try {
-    repo = parseRepoTarget(target, options.ref)
+    parsed = parseRepoTargetWithTail(target, options.ref)
   } catch (error) {
     console.error(`flagrix: ${(error as Error).message}`)
     return EXIT.ERROR
   }
 
   try {
+    const githubToken = resolveToken(options.token)
+    const repo = await resolveRepoBranch(parsed.repo, parsed.treeTail, { githubToken })
     const loaded = await loadSignatures()
     const note = describeSource(loaded)
     if (note) console.error(`flagrix: ${note}`)
@@ -40,7 +42,7 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
     // older engines simply ignore it.
     const scanOptions = {
       signatures: loaded.signatures,
-      githubToken: resolveToken(options.token),
+      githubToken,
       osvFeed: await loadOsvFeed(),
       // A scanner-core >= 0.8 option; older engines ignore it and report no
       // read mode, which the coverage report calls "unknown".

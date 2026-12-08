@@ -2,6 +2,7 @@ import type { GitHubScanResult, GitHubUserScanResult } from "@flagrix/scanner-co
 
 import { coverageOf, describeCoverage, describeReadFallback, readModeLabel } from "./coverage.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "./install-time.js"
+import { executedConfigFloor } from "./verdict-floor.js"
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR
 
@@ -71,6 +72,8 @@ export function renderRepoResult(result: GitHubScanResult, rulesVersion?: string
     lines.push(
       `  ${v.color(bold(`${v.label} — ${verdict}`))}  ${dim(`security score ${securityScore(result.riskScore)}/100`)}`
     )
+    const floor = executedConfigFloor(result)
+    if (floor) for (const line of wrapNote(floor.reason, "  ")) lines.push(dim(line))
     if (installTime) for (const line of wrapNote(INSTALL_TIME_NOTE, "  ")) lines.push(dim(line))
   }
   // The read mode sits on the counts line because it is what makes the file

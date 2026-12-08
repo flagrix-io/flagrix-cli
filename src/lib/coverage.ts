@@ -1,5 +1,7 @@
 import type { GitHubScanResult, RiskLevel } from "@flagrix/scanner-core"
 
+import { executedConfigFloor, type ExecutedConfigFloor } from "./verdict-floor.js"
+
 /**
  * What a scan actually managed to read.
  *
@@ -67,7 +69,12 @@ export type Verdict = RiskLevel | "incomplete"
  * scan ran with — two scans of one commit under different rules can disagree,
  * and without it the results are indistinguishable.
  */
-export type ScanReport = GitHubScanResult & { verdict: Verdict; coverage: Coverage; rulesVersion?: string }
+export type ScanReport = Omit<GitHubScanResult, "executedConfigFloor"> & {
+  verdict: Verdict
+  coverage: Coverage
+  rulesVersion?: string
+  executedConfigFloor?: ExecutedConfigFloor
+}
 
 /**
  * Every engine field is kept so existing consumers don't break, with one
@@ -79,11 +86,13 @@ export type ScanReport = GitHubScanResult & { verdict: Verdict; coverage: Covera
  */
 export function scanReport(result: GitHubScanResult, rulesVersion?: string): ScanReport {
   const coverage = coverageOf(result)
+  const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
   return {
     verdict: coverage.unreliableClear ? "incomplete" : result.riskLevel,
     coverage,
     ...(rulesVersion ? { rulesVersion } : {}),
     ...result,
+    ...(floor ? { executedConfigFloor: floor } : {}),
     safeToClone: result.safeToClone && !coverage.unreliableClear
   }
 }

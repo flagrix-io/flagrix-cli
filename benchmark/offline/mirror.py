@@ -17,7 +17,8 @@ SCANNABLE = [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".rb", ".php",
 # a pattern missing here means the mirror never fetches that blob, so an
 # offline run silently scans less than an API-backed one and the equivalence
 # this file exists to provide is quietly false. The list below matches
-# scanner-core 0.10.0, which added git hooks (and every file named like one, for core.hooksPath).
+# scanner-core 0.10.0 (which added .githooks/.husky git hooks) and 0.11.0
+# (which added .envrc, Windsurf mcp_config/rules, and standalone SKILL.md).
 GIT_HOOK_NAMES = [
     "applypatch-msg", "pre-applypatch", "post-applypatch",
     "pre-commit", "pre-merge-commit", "prepare-commit-msg", "commit-msg", "post-commit",
@@ -30,8 +31,9 @@ GIT_HOOK_NAMES = [
 CONFIG = [re.compile(p) for p in [
     r"(?:^|/)\.vscode/(?:tasks|settings|launch|mcp)\.json$",
     r"(?:^|/)\.claude/settings(?:\.local)?\.json$",
-    r"(?:^|/)\.(?:cursor|amazonq|gemini|windsurf|roo|kiro)/(?:mcp|settings)\.json$",
+    r"(?:^|/)\.(?:cursor|amazonq|gemini|windsurf|roo|kiro)/(?:mcp|mcp_config|settings)\.json$",
     r"(?:^|/)\.mcp\.json$",
+    r"(?:^|/)\.envrc$",
     # devcontainer: initializeCommand runs on the host, and
     # onCreate/postCreateCommand the moment an editor opens the folder.
     r"(?:^|/)\.devcontainer\.json$",
@@ -44,13 +46,12 @@ CONFIG = [re.compile(p) for p in [
     r"^\.github/workflows/[^/]+\.ya?ml$",
     # Nested READMEs count, not just the root one.
     r"(?i)(?:^|/)README(?:\.md|\.txt|\.rst)?$",
-    r"(?:^|/)(?:AGENTS|CLAUDE|GEMINI)\.md$",
+    r"(?:^|/)(?:AGENTS|CLAUDE|GEMINI|SKILL)\.md$",
     r"(?:^|/)\.(?:cursorrules|windsurfrules|clinerules)$",
-    r"(?:^|/)\.cursor/rules/.*\.mdc?$",
+    r"(?:^|/)\.(?:cursor|windsurf)/rules/.*\.mdc?$",
     # Prompts, slash commands, subagents and skills: markdown a coding agent
     # executes on request, with the same reach as a hook.
     r"(?:^|/)\.claude/(?:commands|agents)/.*\.md$",
-    r"(?:^|/)\.claude/skills/[^/]+/SKILL\.md$",
     r"^\.github/copilot-instructions\.md$",
     r"^\.github/(?:instructions|prompts)/[^/]+\.md$",
 ]]
@@ -60,7 +61,7 @@ FONTS = (".woff", ".woff2", ".ttf", ".otf", ".eot")
 # Bump when the rule for *which* blobs are fetched changes in a way the lists
 # below do not capture, so every mirror re-fetches. v3: every font, not the
 # first 10.
-SELECTION_POLICY = "all-scannable-v4"  # v4: every file named like a git hook
+SELECTION_POLICY = "all-scannable-v5"  # v5: .envrc, Windsurf configs/rules, standalone SKILL.md
 
 
 def selection_fingerprint():
