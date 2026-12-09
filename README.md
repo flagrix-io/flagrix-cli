@@ -61,7 +61,10 @@ no project files or Git metadata and exactly one immediate subfolder has its
 own `package.json` file or `.git`, Flagrix also checks that folder for npm
 extensions and follows `npm run` calls from Git hooks to its `package.json`.
 The CLI names the folder on stderr, and `scan_local_path` includes it in the
-scan summary. With two such subfolders, it doesn't guess.
+scan summary. With two such subfolders, it doesn't guess. When it doesn't pick
+a folder but one of the subfolders holds a `.npm-extension.mjs` or `.cjs`, the
+note says that folder's root checks were skipped, so you can scan it on its
+own.
 
 ## Reports (`--format`)
 
@@ -186,6 +189,10 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 }
 ```
 
+- `coverage.reason` is `"tree-truncated"` when a local folder or archive had
+  more entries or deeper folders than a scan walks (100,000 entries, 64
+  levels), or a folder couldn't be opened. The files past that point were
+  never listed, so a low result there is `"incomplete"` too.
 - `verdict` is `"low"`, `"medium"`, `"high"`, or `"incomplete"` when a low
   result rests on files that were never read. It matches the exit code
   (0 / 2 / 3 / 4).

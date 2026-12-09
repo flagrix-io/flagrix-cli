@@ -45,6 +45,7 @@ export const MAX_ARCHIVE_PATH_LENGTH = 4096
 export const MAX_ARCHIVE_SEGMENT_LENGTH = 512
 export const MAX_LOCAL_ENTRIES = 100_000
 export const MAX_LOCAL_DIR_DEPTH = 64
+const MAX_ARCHIVE_FINDINGS_PER_PATTERN = 50
 
 const ARCHIVE_EXTENSION_RE = /\.(?:zip|tar\.gz|tgz)$/i
 const ZIP_EXTENSION_RE = /\.zip$/i
@@ -231,6 +232,13 @@ function isMacOsMetadataName(relPath: string): boolean {
   return base === ".DS_Store" || base.startsWith("._")
 }
 
+// Finder writes directory entries such as `__MACOSX/proj/.git/hooks/` next
+// to the real folder. Directory entries have no bytes, so skipping these by
+// name hides nothing, and they must not count as a second top-level folder.
+function isMacOsMetadataDir(cleanPath: string): boolean {
+  return cleanPath === "__MACOSX" || cleanPath.startsWith("__MACOSX/")
+}
+
 function isGenuineMacOsMetadata(relPath: string, bytes: Uint8Array): boolean {
   const norm = relPath.replace(/\\/g, "/")
   const base = norm.split("/").pop() ?? norm
@@ -282,6 +290,11 @@ export function sanitizeArchivePath(rawPath: string): string | null {
     cleanSegments.push(seg)
   }
   if (cleanSegments.length === 0) return null
+  if (cleanSegments.length > MAX_LOCAL_DIR_DEPTH) {
+    throw new Error(
+      `Archive contains overly deep entry path (${cleanSegments.length} folders; max ${MAX_LOCAL_DIR_DEPTH}).`
+    )
+  }
   return cleanSegments.join("/")
 }
 
@@ -311,6 +324,7 @@ function commonWrapperPrefix(paths: readonly string[]): string | null {
 // naming an untrusted folder path in stderr or the MCP summary.
 const UNSAFE_NOTE_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\p{Cf}]/gu
 const MAX_NOTE_LABEL_CHARS = 80
+const NON_ASCII_CHARS = /[^\x20-\x7e]+/g
 
 const TOP_LEVEL_PROJECT_FILES_EXACT = new Set([
   "package.json",
@@ -408,21 +422,28 @@ export interface DetectedProjectRoots {
   note?: string
 }
 
-function formatDisplayLabel(raw: string, trailingSlash = false): string {
-  const escaped = raw.replace(UNSAFE_NOTE_CHARS, (ch) => {
-    const cp = ch.codePointAt(0)!
-    return cp <= 0xffff
-      ? `\\u${cp.toString(16).padStart(4, "0")}`
-      : `\\u{${cp.toString(16)}}`
+// JSON-quote the name, then write the characters JSON leaves as they are
+// (DEL, C1 controls, line separators, format characters) as `\uXXXX` too.
+// A literal backslash in the name stays `\\`, so the two can't be confused.
+function jsonQuoteSafe(raw: string, asciiOnly = false): string {
+  return JSON.stringify(raw).replace(asciiOnly ? NON_ASCII_CHARS : UNSAFE_NOTE_CHARS, (ch) => {
+    let out = ""
+    for (let i = 0; i < ch.length; i++) {
+      out += `\\u${ch.charCodeAt(i).toString(16).padStart(4, "0")}`
+    }
+    return out
   })
+}
+
+function formatDisplayLabel(raw: string, trailingSlash = false, asciiOnly = false): string {
   const suffix = trailingSlash ? "/" : ""
-  const full = JSON.stringify(`${escaped}${suffix}`)
+  const full = jsonQuoteSafe(`${raw}${suffix}`, asciiOnly)
   if (full.length <= MAX_NOTE_LABEL_CHARS) return full
 
   // Bound the final JSON-quoted label to MAX_NOTE_LABEL_CHARS, stepping by
   // escaped JSON tokens so truncation never splits an escape sequence.
   const maxInner = MAX_NOTE_LABEL_CHARS - 2 - suffix.length - 1
-  const inner = JSON.stringify(escaped).slice(1, -1)
+  const inner = jsonQuoteSafe(raw, asciiOnly).slice(1, -1)
   let out = ""
   let i = 0
   while (i < inner.length) {
@@ -443,8 +464,8 @@ function formatDisplayLabel(raw: string, trailingSlash = false): string {
   return `"${out}…${suffix}"`
 }
 
-function formatRootLabel(root: string): string {
-  return formatDisplayLabel(root, true)
+function formatRootLabel(root: string, asciiOnly = false): string {
+  return formatDisplayLabel(root, true, asciiOnly)
 }
 
 /**
@@ -614,7 +635,16 @@ export function detectProjectRoots(input: ProjectRootInput): DetectedProjectRoot
   if (altSpellings.length === 0) {
     note = `also scanning ${primary} as the project root`
   } else {
-    const shown = altSpellings.slice(0, 2).map(formatRootLabel)
+    // `café/` in NFC and NFD look the same on screen, so write a spelling
+    // that only differs by Unicode normalization with its code points shown.
+    const nfcCount = new Map<string, number>()
+    for (const s of allSpellings) {
+      const key = s.normalize("NFC")
+      nfcCount.set(key, (nfcCount.get(key) ?? 0) + 1)
+    }
+    const shown = altSpellings
+      .slice(0, 2)
+      .map((s) => formatRootLabel(s, nfcCount.get(s.normalize("NFC"))! > 1))
     const extra = altSpellings.length > 2 ? `, +${altSpellings.length - 2} more` : ""
     note = `also scanning ${primary} (also ${shown.join(", ")}${extra}) as the project root`
   }
@@ -776,9 +806,14 @@ function pushArchiveFinding(
   severity: GitHubFinding["severity"] = "critical",
   confidence: GitHubFinding["confidence"] = "high"
 ): void {
-  // Deduplicate identical pattern+file findings so a flooded archive does not
-  // produce thousands of duplicate finding records.
-  if (extraFindings.some((f) => f.pattern === pattern && f.file === file)) return
+  // Deduplicate identical pattern+file findings, and keep only the first few
+  // per pattern, so a flooded archive does not produce thousands of records
+  // (or spend quadratic time comparing them).
+  let samePattern = 0
+  for (const f of extraFindings) {
+    if (f.pattern !== pattern) continue
+    if (f.file === file || ++samePattern >= MAX_ARCHIVE_FINDINGS_PER_PATTERN) return
+  }
   extraFindings.push({
     severity,
     confidence,
@@ -796,7 +831,12 @@ interface LocalFileIdentity {
   ino: number
 }
 
-export async function readLocalDirectory(inputPath: string): Promise<LocalTargetTree> {
+export async function readLocalDirectory(
+  inputPath: string,
+  // Lets tests hit the entry cap without creating 100,000 files.
+  limits: { maxEntries?: number } = {}
+): Promise<LocalTargetTree> {
+  const maxEntries = limits.maxEntries ?? MAX_LOCAL_ENTRIES
   const expanded = expandHomePath(inputPath)
   const resolvedRoot = await realpath(expanded)
   const rootInfo = await stat(resolvedRoot)
@@ -859,8 +899,11 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
       }
     }
 
+    // Files in this folder come before its subfolders, so a huge subfolder
+    // can't use up the entry cap before the files next to it are listed.
+    const subdirs: Array<{ absPath: string; relPath: string }> = []
     for (const dirent of dirEntries) {
-      if (visitedEntries >= MAX_LOCAL_ENTRIES) {
+      if (visitedEntries >= maxEntries) {
         treeTruncated = true
         return
       }
@@ -895,7 +938,7 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
         if (canonName === "objects" || canonName === "refs") {
           entries.push({ path: relPath, type: "dir" })
         }
-        await walk(absPath, relPath, depth + 1)
+        subdirs.push({ absPath, relPath })
         continue
       }
 
@@ -913,6 +956,9 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
         absPathByRel.set(relPath, absPath)
         entries.push({ path: relPath, type: "file" })
       }
+    }
+    for (const sub of subdirs) {
+      await walk(sub.absPath, sub.relPath, depth + 1)
     }
   }
 
@@ -1512,6 +1558,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     // `zipfile`). Don't trust DOS directory bit `0x10` on non-slash entries.
     const isDir = rawName.endsWith("/") || rawName.endsWith("\\")
     if (isDir) {
+      if (isMacOsMetadataDir(cleanPath)) continue
       const canonSegs = cleanPath.split("/").map(canonicalizePathSegment)
       const leaf = canonSegs[canonSegs.length - 1] ?? ""
       if (leaf === "objects" || leaf === "refs") bareDirCandidates.push(cleanPath)
@@ -2258,7 +2305,7 @@ function streamTarGzPass(
         // and non-empty `.git` subdirectories (such as `.git/hooks/`), ignoring
         // standalone empty `.git/` entries.
         if (typeFlag === "5") {
-          if (collectMetadata && cleanPath) {
+          if (collectMetadata && cleanPath && !isMacOsMetadataDir(cleanPath)) {
             const canonSegs = cleanPath.split("/").map(canonicalizePathSegment)
             const leaf = canonSegs[canonSegs.length - 1] ?? ""
             if (leaf === "objects" || leaf === "refs") rawDirs.push(cleanPath)
