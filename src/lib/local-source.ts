@@ -879,7 +879,7 @@ export async function readLocalDirectory(
       )
       return
     }
-    // Once the listing has been cut short, don't read the folders still waiting.
+    // Once the entry cap is hit, don't read the folders still waiting.
     if (treeTruncated && visitedEntries >= maxEntries) return
     let dirEntries
     try {
