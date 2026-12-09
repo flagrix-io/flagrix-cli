@@ -1,22 +1,35 @@
-import type { GitHubScanResult, GitHubUserScanResult } from "@flagrix/scanner-core"
+import type { GitHubUserScanResult } from "@flagrix/scanner-core"
 
-import { coverageOf, describeCoverage, describeReadFallback, readModeLabel } from "./coverage.js"
+import {
+  coverageOf,
+  describeCoverage,
+  describeReadFallback,
+  isFileTreeScanResult,
+  readModeLabel,
+  type ScanResultLike,
+} from "./coverage.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "./install-time.js"
 import { executedConfigFloor } from "./verdict-floor.js"
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR
 
-const paint = (code: string) => (s: string) => (useColor ? `[${code}m${s}[0m` : s)
+const paint = (code: string) => (s: string) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s)
 const bold = paint("1")
 const dim = paint("2")
 const red = paint("31")
 const yellow = paint("33")
 const green = paint("32")
 
-const VERDICTS = {
+const GITHUB_VERDICTS = {
   low: { label: "LOW RISK", verdict: "No blocking findings", color: green },
   medium: { label: "MEDIUM RISK", verdict: "Review before cloning", color: yellow },
   high: { label: "HIGH RISK", verdict: "Do not clone", color: red }
+} as const
+
+const LOCAL_VERDICTS = {
+  low: { label: "LOW RISK", verdict: "No blocking findings", color: green },
+  medium: { label: "MEDIUM RISK", verdict: "Review before opening or running", color: yellow },
+  high: { label: "HIGH RISK", verdict: "Do not open or execute", color: red }
 } as const
 
 /** The same verdicts when every finding behind them runs on install. */
@@ -51,22 +64,45 @@ function rulesLine(rulesVersion?: string): string[] {
   return rulesVersion ? [dim(`  Detection rules v${rulesVersion}.`)] : []
 }
 
-export function renderRepoResult(result: GitHubScanResult, rulesVersion?: string): string {
-  const v = VERDICTS[result.riskLevel]
+export function targetTitle(result: ScanResultLike): string {
+  if (isFileTreeScanResult(result)) return result.source.label
+  return `${result.repo.owner}/${result.repo.repo}`
+}
+
+export function verdictActionText(result: ScanResultLike): string {
+  const isLocal = isFileTreeScanResult(result) && result.source.kind !== "github"
+  const table = isLocal ? LOCAL_VERDICTS : GITHUB_VERDICTS
+  const v = table[result.riskLevel]
   const installTime = verdictIsInstallTime(result)
-  const verdict = installTime && result.riskLevel !== "low" ? INSTALL_VERDICTS[result.riskLevel] : v.verdict
+  return installTime && result.riskLevel !== "low" ? INSTALL_VERDICTS[result.riskLevel] : v.verdict
+}
+
+export function renderRepoResult(result: ScanResultLike, rulesVersion?: string): string {
+  const isLocal = isFileTreeScanResult(result) && result.source.kind !== "github"
+  const table = isLocal ? LOCAL_VERDICTS : GITHUB_VERDICTS
+  const v = table[result.riskLevel]
+  const installTime = verdictIsInstallTime(result)
+  const verdict = verdictActionText(result)
   const coverage = coverageOf(result)
-  const slug = `${result.repo.owner}/${result.repo.repo}`
+  const slug = targetTitle(result)
   const sha = result.commitSha?.slice(0, 7)
+  const kindSuffix = isLocal
+    ? result.source.kind === "archive"
+      ? " (archive)"
+      : result.source.kind === "local"
+        ? " (local directory)"
+        : ""
+    : ""
   const lines: string[] = []
 
   lines.push("")
-  lines.push(`  ${bold(slug)}${sha ? dim(` @ ${sha}`) : ""}`)
+  lines.push(`  ${bold(slug)}${sha ? dim(` @ ${sha}`) : kindSuffix ? dim(kindSuffix) : ""}`)
   if (coverage.unreliableClear) {
     // Withhold the clean verdict and the score: both would read as a clean
     // bill of health for files that were never opened.
+    const subject = isLocal ? "this target" : "this repository"
     lines.push(
-      `  ${yellow(bold("SCAN INCOMPLETE — no verdict"))}  ${dim("not enough of this repository was read to give a verdict")}`
+      `  ${yellow(bold("SCAN INCOMPLETE — no verdict"))}  ${dim(`not enough of ${subject} was read to give a verdict`)}`
     )
   } else {
     lines.push(
@@ -76,10 +112,6 @@ export function renderRepoResult(result: GitHubScanResult, rulesVersion?: string
     if (floor) for (const line of wrapNote(floor.reason, "  ")) lines.push(dim(line))
     if (installTime) for (const line of wrapNote(INSTALL_TIME_NOTE, "  ")) lines.push(dim(line))
   }
-  // The read mode sits on the counts line because it is what makes the file
-  // count mean something: 4,373 files read as one snapshot and 200 read one
-  // request at a time are not the same evidence, and the verdict follows the
-  // difference.
   const readMode = readModeLabel(coverage)
   lines.push(
     dim(
@@ -87,16 +119,12 @@ export function renderRepoResult(result: GitHubScanResult, rulesVersion?: string
     )
   )
 
-  // Asked for the snapshot, got the per-file path: say so unprompted, because
-  // the coverage on offer was not the coverage delivered.
   const fallback = describeReadFallback(coverage)
   if (fallback) {
     lines.push("")
     for (const line of wrapNote(fallback, "  ")) lines.push(dim(line))
   }
 
-  // Stated whenever coverage fell short — on a high-risk verdict too, where it
-  // means "and there may be more than this".
   if (!coverage.complete) {
     lines.push("")
     for (const line of wrapNote(describeCoverage(coverage, result.findings.length), "  ")) lines.push(yellow(line))
@@ -107,7 +135,7 @@ export function renderRepoResult(result: GitHubScanResult, rulesVersion?: string
     lines.push(`  ${bold(f.severity.toUpperCase())} ${f.description}`)
     const file = f.file || f.files?.[0]
     if (file) {
-      const anchor = f.evidence?.[0] ? `:${f.evidence[0].line}` : ""
+      const anchor = f.evidence?.[0] ? `:${f.evidence[0].line}` : f.line ? `:${f.line}` : ""
       lines.push(dim(`    ${file}${anchor}`))
     }
     for (const e of f.evidence ?? []) {
@@ -126,7 +154,7 @@ export function renderRepoResult(result: GitHubScanResult, rulesVersion?: string
 }
 
 export function renderUserResult(result: GitHubUserScanResult, rulesVersion?: string): string {
-  const v = VERDICTS[result.riskLevel]
+  const v = GITHUB_VERDICTS[result.riskLevel]
   const lines: string[] = []
 
   lines.push("")

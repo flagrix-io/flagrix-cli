@@ -135,6 +135,12 @@ describe("MCP tool annotations and structuredContent", () => {
         idempotentHint: true,
         openWorldHint: true
       })
+      expect(byName.get("scan_local_path")?.annotations).toMatchObject({
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      })
     } finally {
       await client.close()
       await server.close()

@@ -37,18 +37,34 @@ fails with exit 1, so it never returns a partial result.
 claude mcp add flagrix -- npx -y flagrix mcp
 ```
 
-Tools exposed: `scan_github_repo {target, ref?, tarball?}` and
-`scan_github_user {username}`. Both declare read-only MCP tool annotations
-(`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`,
-`openWorldHint: true`) and return `structuredContent` (including `summary`,
-`verdict`, `executedConfigFloor`, and `rulesVersion`) alongside the text blocks.
-Set `GITHUB_TOKEN` in the environment to raise rate limits / scan private repos.
+Tools exposed:
+- `scan_github_repo {target, ref?, tarball?}` (`openWorldHint: true`)
+- `scan_local_path {path}` (`openWorldHint: false`): an absolute or `~/` path
+  to a folder or `.zip`/`.tar.gz`/`.tgz` archive, scanned offline without
+  running `git`
+- `scan_github_user {username}` (`openWorldHint: true`)
+
+All tools declare read-only MCP tool annotations (`readOnlyHint: true`,
+`destructiveHint: false`, `idempotentHint: true`) and return
+`structuredContent` (including `summary`, `verdict`, `executedConfigFloor`, and
+`rulesVersion`) alongside the text blocks. Set `GITHUB_TOKEN` in the environment
+to raise rate limits / scan private GitHub repos.
+
+`git clone` creates a fresh `.git/` and never copies the remote's hooks or
+config, and GitHub's Download ZIP has no `.git/` at all. A zip from Dropbox,
+Drive or email, or a folder someone already unpacked, can carry one.
+`scan_local_path` and `flagrix scan <dir|archive>` read `.git/hooks/*`,
+`.git/config`, `.git/config.worktree`, `.git/modules/**/config`, `.git`
+gitfiles, bare repo configs and in-tree `[include]` targets as plain files, so
+an agent can check them before opening the folder or running any `git` command
+in it.
 
 Suggested agent instruction (CLAUDE.md or system prompt):
 
-> Before cloning or installing any repository you did not author, call the
-> `scan_github_repo` tool and follow its guidance. Do not proceed on MEDIUM or
-> HIGH verdicts without explicit human approval.
+> Before cloning or installing any repository you did not author, call
+> `scan_github_repo` (or `scan_local_path` for a local directory or archive) and
+> follow its guidance. Do not proceed on MEDIUM or HIGH verdicts without
+> explicit human approval.
 
 ## Claude Code clone gate (hook)
 

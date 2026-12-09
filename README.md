@@ -1,11 +1,14 @@
 # flagrix
 
-Scan GitHub repositories and profiles for malware **before you clone** — from the
-terminal, CI, or an AI agent. The same commit-pinned verdict as the
+Scan GitHub repositories, local directories, `.zip`/`.tar.gz` archives, and
+GitHub profiles for malware **before you clone, open, or install** — from the
+terminal, CI, or an AI agent. The same engine and rules as the
 [Flagrix browser extension](https://flagrix.io), made callable.
 
 ```bash
 npx flagrix scan https://github.com/some-org/coding-assignment
+npx flagrix scan ./take-home.zip --format markdown
+npx flagrix scan . --format sarif > flagrix.sarif
 ```
 
 ```
@@ -24,10 +27,63 @@ wallets, SSH keys, and browser sessions) started targeting developers.
 ## Commands
 
 ```bash
-flagrix scan <url | owner/repo>   # scan a repository (--ref <branch|sha>)
-flagrix scan-user <username>      # score a GitHub profile for scam signals
-flagrix mcp                       # MCP server (stdio) for AI agents
+flagrix scan <url | owner/repo>           # scan a GitHub repository (--ref <branch|sha>)
+flagrix scan <dir | archive.zip|.tar.gz>  # scan a local folder or archive offline
+flagrix scan <target> --format markdown   # write a Markdown report
+flagrix scan <target> --format sarif      # write SARIF 2.1.0 for GitHub Code Scanning
+flagrix scan-user <username>              # score a GitHub profile for scam signals
+flagrix mcp                               # MCP server (stdio) for AI agents
 ```
+
+## Local folders and archives
+
+`flagrix scan <dir>` and `flagrix scan <archive.zip|.tar.gz|.tgz>` work
+offline: no network calls, and `git` is never run. Archives are read in memory
+and never unpacked to disk, and symlinks are never followed. Path traversal
+(zip-slip), dangerous links, duplicate or colliding entries, encrypted entries
+and decompression bombs come back as high-risk findings. Compressed size,
+unpacked size, entry count and file size are all capped.
+
+In a folder, `node_modules/` and git's object and ref stores (`.git/objects/`,
+`.git/logs/`, `.git/refs/`) are skipped. The files git runs are still read:
+`.git/config`, `.git/config.worktree`, `.git/hooks/*`,
+`.git/modules/**/config`, `.git/worktrees/*/config.worktree`, `.git` gitfiles,
+bare repo configs and in-tree `[include]` targets.
+
+Why `.git/` matters: `git clone` creates a fresh `.git/` and never copies the
+remote's hooks or config, and GitHub's Download ZIP has no `.git/` at all. A
+zip sent over Dropbox, Google Drive or email can carry one, and so can a folder
+someone already unpacked. Scan those before you open them.
+
+## Reports (`--format`)
+
+`flagrix scan` takes `--format text|json|markdown|sarif`. `--json` still
+works, and piped stdout is still JSON unless `--format` says otherwise.
+
+- `markdown` (or `md`): a report with the target, verdict notes, findings
+  sorted by severity, and sanitized code evidence. Hardcoded secret values are
+  redacted.
+- `sarif`: SARIF 2.1.0 for GitHub Code Scanning
+  (`github/codeql-action/upload-sarif`), with `security-severity` on each rule,
+  relative locations, `partialFingerprints`, and `versionControlProvenance`
+  for GitHub targets. `flagrix scan` exits `2` on MEDIUM and `3` on HIGH, so
+  in CI run it with `continue-on-error: true` (or upload under `if: always()`),
+  or the report never gets uploaded:
+
+```yaml
+- name: Scan with Flagrix
+  continue-on-error: true
+  run: npx flagrix scan . --format sarif > flagrix.sarif
+- name: Upload SARIF
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: flagrix.sarif
+```
+
+- `json`: the full machine-readable scan report (`verdict`, `coverage`,
+  `rulesVersion`, `executedConfigFloor`, `findings`).
+- `text`: readable terminal output, even when stdout is piped.
 
 ## How much gets read
 
@@ -154,12 +210,19 @@ Set a token to make this rare: `GITHUB_TOKEN` raises the budget to 5,000/h.
 claude mcp add flagrix -- npx -y flagrix mcp
 ```
 
-Tools: `scan_github_repo` (`target`, `ref`, `tarball` — default `true`, `false`
-reads file by file), `scan_github_user`. Both tools declare read-only MCP
-annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`,
-`openWorldHint: true`) and return `structuredContent` alongside the text blocks.
-A Claude Code hook that gates every `git clone` on a scan ships in
-[hooks/](hooks/) — see [docs/agent-gating.md](docs/agent-gating.md).
+Tools:
+- `scan_github_repo` (`target`, `ref`, `tarball` — default `true`, `false` reads
+  file by file)
+- `scan_local_path` (`path`: an absolute or `~/` path to a folder or
+  `.zip`/`.tar.gz`/`.tgz` archive; offline, never runs `git`)
+- `scan_github_user` (`username`)
+
+All tools declare read-only MCP annotations (`readOnlyHint: true`,
+`destructiveHint: false`, `idempotentHint: true`; `openWorldHint: false` on
+`scan_local_path`, `true` on the GitHub tools) and return `structuredContent`
+(including `summary`, `verdict`, `executedConfigFloor`, and `rulesVersion`)
+alongside the text blocks. A Claude Code hook that gates every `git clone` on a
+scan ships in [hooks/](hooks/) — see [docs/agent-gating.md](docs/agent-gating.md).
 
 ## Tokens & rate limits
 
@@ -172,8 +235,13 @@ coverage and exits 4 — see [Incomplete scans](#incomplete-scans-exit-4).
 
 ## Privacy
 
-Fully local. No telemetry, no accounts, no Flagrix backend — the only network
-calls go to:
+Fully local. No telemetry, no accounts, no Flagrix backend.
+
+Folder and archive scans (`flagrix scan <dir|archive>` and the MCP tool
+`scan_local_path`) make no network requests. They use the cached rules and OSV
+feed, or the rules bundled with the CLI, and skip the npm download-count lookup.
+
+For GitHub scans, the only network calls go to:
 
 - the GitHub API (`api.github.com`), for the file tree, file contents, git
   history and profile data;

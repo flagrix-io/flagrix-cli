@@ -22,7 +22,7 @@ interface CacheFile {
   data: unknown
 }
 
-export type SignatureSource = "remote" | "cache" | "stale-cache" | "bundled-snapshot"
+export type SignatureSource = "remote" | "cache" | "stale-cache" | "bundled-snapshot" | "offline-snapshot"
 
 export interface LoadedSignatures {
   signatures: SignatureDatabase
@@ -32,7 +32,12 @@ export interface LoadedSignatures {
    * Set when the bundled snapshot was used because the cached or downloaded
    * rules were older than it: which set was passed over, and its version.
    */
-  superseded?: { source: Exclude<SignatureSource, "bundled-snapshot">; version: string }
+  superseded?: { source: Exclude<SignatureSource, "bundled-snapshot" | "offline-snapshot">; version: string }
+}
+
+export interface LoadSignaturesOptions {
+  /** Never make any network requests; use local cache (if newer) or bundled snapshot. */
+  offline?: boolean
 }
 
 function signaturesUrl(): string {
@@ -136,7 +141,7 @@ export function compareRulesVersions(a: string, b: string): number {
  */
 function newest(
   data: unknown,
-  source: Exclude<SignatureSource, "bundled-snapshot">,
+  source: Exclude<SignatureSource, "bundled-snapshot" | "offline-snapshot">,
   snapshot: unknown | null
 ): LoadedSignatures {
   if (snapshot && compareRulesVersions(versionOf(data), versionOf(snapshot)) < 0) {
@@ -156,12 +161,21 @@ function newest(
  *
  * A fresh cache older than the snapshot is treated as due for refresh: the
  * remote rules are usually newer still, and the snapshot covers the offline
- * case.
+ * case. When `options.offline` is true, no network request is made.
  */
-export async function loadSignatures(): Promise<LoadedSignatures> {
+export async function loadSignatures(options: LoadSignaturesOptions = {}): Promise<LoadedSignatures> {
   const [cached, snapshot] = await Promise.all([readCache(), readSnapshot()])
   const cacheIsCurrent =
     !snapshot || (cached !== null && compareRulesVersions(versionOf(cached.data), versionOf(snapshot)) >= 0)
+  if (options.offline) {
+    if (cached && cacheIsCurrent) {
+      return { signatures: normalize(cached.data), source: "cache" }
+    }
+    if (snapshot) {
+      return { signatures: normalize(snapshot), source: "offline-snapshot" }
+    }
+    throw new Error("no local signatures available (cache and bundled snapshot both missing)")
+  }
   if (cached && cacheIsCurrent && Date.now() - new Date(cached.fetchedAt).getTime() < CACHE_TTL_MS) {
     return { signatures: normalize(cached.data), source: "cache" }
   }
@@ -180,6 +194,8 @@ export async function loadSignatures(): Promise<LoadedSignatures> {
 
 export function describeSource(loaded: LoadedSignatures): string | null {
   switch (loaded.source) {
+    case "offline-snapshot":
+      return `offline scan — using bundled signatures v${loaded.signatures.version} (rule refresh skipped)`
     case "stale-cache":
       return `signature update unavailable — using cached signatures v${loaded.signatures.version}`
     case "bundled-snapshot":
