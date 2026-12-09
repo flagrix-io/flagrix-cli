@@ -69,6 +69,9 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
       if (local.projectRootNote) {
         console.error(`flagrix: ${local.projectRootNote}`)
       }
+      if (local.listingNote) {
+        console.error(`flagrix: ${local.listingNote}`)
+      }
       const loaded = await loadSignatures({ offline: true })
       const note = describeSource(loaded)
       if (note) console.error(`flagrix: ${note}`)

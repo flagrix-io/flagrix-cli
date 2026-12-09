@@ -120,6 +120,8 @@ export interface LocalTargetTree {
   projectRoots: string[]
   /** Note for stderr and the MCP summary naming the detected project root folder. */
   projectRootNote?: string
+  /** Note for stderr and the MCP summary saying where a local listing stopped early. */
+  listingNote?: string
   /** Optional stderr advisory when an ambiguous slug like `owner/repo` resolved to a local path. */
   disambiguationNote?: string
 }
@@ -233,8 +235,9 @@ function isMacOsMetadataName(relPath: string): boolean {
 }
 
 // Finder writes directory entries such as `__MACOSX/proj/.git/hooks/` next
-// to the real folder. Directory entries have no bytes, so skipping these by
-// name hides nothing, and they must not count as a second top-level folder.
+// to the real folder. They must not count as a second top-level folder when
+// picking the wrapper. They are still collected otherwise: empty `objects/`
+// and `refs/` entries are what make a bare repo, even under `__MACOSX/`.
 function isMacOsMetadataDir(cleanPath: string): boolean {
   return cleanPath === "__MACOSX" || cleanPath.startsWith("__MACOSX/")
 }
@@ -290,9 +293,10 @@ export function sanitizeArchivePath(rawPath: string): string | null {
     cleanSegments.push(seg)
   }
   if (cleanSegments.length === 0) return null
-  if (cleanSegments.length > MAX_LOCAL_DIR_DEPTH) {
+  // Same limit as a local folder: a file inside at most 64 nested folders.
+  if (cleanSegments.length - 1 > MAX_LOCAL_DIR_DEPTH) {
     throw new Error(
-      `Archive contains overly deep entry path (${cleanSegments.length} folders; max ${MAX_LOCAL_DIR_DEPTH}).`
+      `Archive contains overly deep entry path (${cleanSegments.length - 1} folders; max ${MAX_LOCAL_DIR_DEPTH}).`
     )
   }
   return cleanSegments.join("/")
@@ -807,12 +811,16 @@ function pushArchiveFinding(
   confidence: GitHubFinding["confidence"] = "high"
 ): void {
   // Deduplicate identical pattern+file findings, and keep only the first few
-  // per pattern, so a flooded archive does not produce thousands of records
-  // (or spend quadratic time comparing them).
-  let samePattern = 0
+  // of each pattern and severity, so a flooded archive does not produce
+  // thousands of records (or spend quadratic time comparing them). Counting
+  // per severity means a flood of high findings can't crowd out a critical one.
+  let sameKind = 0
   for (const f of extraFindings) {
     if (f.pattern !== pattern) continue
-    if (f.file === file || ++samePattern >= MAX_ARCHIVE_FINDINGS_PER_PATTERN) return
+    if (f.file === file) return
+    if (f.severity === severity && f.confidence === confidence) {
+      if (++sameKind >= MAX_ARCHIVE_FINDINGS_PER_PATTERN) return
+    }
   }
   extraFindings.push({
     severity,
@@ -856,9 +864,21 @@ export async function readLocalDirectory(
   const absPathByRel = new Map<string, string>()
   let visitedEntries = 0
   let treeTruncated = false
+  let listingNote: string | undefined
+  // Only the first reason is named; later ones add nothing a user can act on.
+  const stopListing = (note: string): void => {
+    treeTruncated = true
+    listingNote ??= note
+  }
 
   async function walk(absDir: string, relDir: string, depth: number): Promise<void> {
     if (depth > MAX_LOCAL_DIR_DEPTH) {
+      stopListing(
+        `listing skipped ${formatDisplayLabel(relDir, true)}: deeper than ${MAX_LOCAL_DIR_DEPTH} folders`
+      )
+      return
+    }
+    if (visitedEntries >= maxEntries) {
       treeTruncated = true
       return
     }
@@ -867,7 +887,7 @@ export async function readLocalDirectory(
       dirEntries = await readdir(absDir, { withFileTypes: true })
     } catch {
       // Don't hide unreadable directories as if the scan covered them.
-      treeTruncated = true
+      stopListing(`could not open ${relDir ? formatDisplayLabel(relDir, true) : "the top folder"} to list it`)
       if (relDir) {
         const relSegs = relDir.split("/")
         if (relSegs.length <= 2 && isGitDirSegment(relSegs[relSegs.length - 1]!)) {
@@ -886,8 +906,11 @@ export async function readLocalDirectory(
       }
       return
     }
-    // Sort deterministically so scans produce identical ordering across platforms.
-    dirEntries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    // Sort deterministically so scans produce identical ordering across
+    // platforms. Regular files come first, so a flood of symlinks next to
+    // them can't use up the entry cap before they are listed.
+    const rank = (d: { isFile(): boolean }) => (d.isFile() ? 0 : 1)
+    dirEntries.sort((a, b) => rank(a) - rank(b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
 
     // Record non-empty `.git` directories (even when all children inside them
     // are skipped Git state files like `HEAD` or `objects/`), while ignoring
@@ -904,7 +927,7 @@ export async function readLocalDirectory(
     const subdirs: Array<{ absPath: string; relPath: string }> = []
     for (const dirent of dirEntries) {
       if (visitedEntries >= maxEntries) {
-        treeTruncated = true
+        stopListing(`stopped listing after ${maxEntries.toLocaleString("en-US")} entries`)
         return
       }
       visitedEntries++
@@ -1032,6 +1055,7 @@ export async function readLocalDirectory(
     symlinks,
     projectRoots: detected.projectRoots,
     ...(detected.note ? { projectRootNote: detected.note } : {}),
+    ...(listingNote ? { listingNote } : {}),
     source: {
       kind: "local",
       label: inputPath.trim(),
@@ -1558,7 +1582,6 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     // `zipfile`). Don't trust DOS directory bit `0x10` on non-slash entries.
     const isDir = rawName.endsWith("/") || rawName.endsWith("\\")
     if (isDir) {
-      if (isMacOsMetadataDir(cleanPath)) continue
       const canonSegs = cleanPath.split("/").map(canonicalizePathSegment)
       const leaf = canonSegs[canonSegs.length - 1] ?? ""
       if (leaf === "objects" || leaf === "refs") bareDirCandidates.push(cleanPath)
@@ -1695,8 +1718,8 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
   }
   const wrapper = commonWrapperPrefix([
     ...parsedEntries.filter((e) => !genuineMetadata.has(e)).map((e) => e.path),
-    ...bareDirCandidates,
-    ...gitDirCandidates,
+    ...bareDirCandidates.filter((p) => !isMacOsMetadataDir(p)),
+    ...gitDirCandidates.filter((p) => !isMacOsMetadataDir(p)),
   ])
   const stripWrapper = (p: string): string =>
     wrapper && p.startsWith(wrapper) ? p.slice(wrapper.length) : p
@@ -2305,7 +2328,7 @@ function streamTarGzPass(
         // and non-empty `.git` subdirectories (such as `.git/hooks/`), ignoring
         // standalone empty `.git/` entries.
         if (typeFlag === "5") {
-          if (collectMetadata && cleanPath && !isMacOsMetadataDir(cleanPath)) {
+          if (collectMetadata && cleanPath) {
             const canonSegs = cleanPath.split("/").map(canonicalizePathSegment)
             const leaf = canonSegs[canonSegs.length - 1] ?? ""
             if (leaf === "objects" || leaf === "refs") rawDirs.push(cleanPath)
@@ -2478,8 +2501,8 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
   const wrapper = commonWrapperPrefix([
     ...pass1.rawEntries.filter((e) => !isGenuineMetadata(e)).map((e) => e.path),
     ...pass1.rawLinks.map((l) => l.path),
-    ...pass1.rawDirs,
-    ...pass1.rawGitDirs,
+    ...pass1.rawDirs.filter((p) => !isMacOsMetadataDir(p)),
+    ...pass1.rawGitDirs.filter((p) => !isMacOsMetadataDir(p)),
   ])
   const stripWrapper = (p: string): string =>
     wrapper && p.startsWith(wrapper) ? p.slice(wrapper.length) : p

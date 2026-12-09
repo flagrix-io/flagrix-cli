@@ -141,9 +141,9 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
 
   if (coverage.reason === "tree-truncated") {
     return (
-      `Scan incomplete — the file list was cut short: ${counts}. The folder or ` +
-      `archive has more entries or deeper folders than a scan walks, or a folder ` +
-      `could not be opened, so some files were never looked at. ${consequence}`
+      `Scan incomplete — the file list was cut short: ${counts}. A folder could ` +
+      `not be opened, or there were more than 100,000 entries or folders nested ` +
+      `deeper than 64, so some files were never looked at. ${consequence}`
     )
   }
 

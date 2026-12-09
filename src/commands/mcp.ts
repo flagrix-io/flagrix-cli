@@ -294,7 +294,8 @@ export function createMcpServer(): McpServer {
         ...(local.projectRoots.length > 0 ? { projectRoots: local.projectRoots } : {}),
       })
       const mcpNote =
-        [local.projectRootNote, describeSource(loaded)].filter(Boolean).join("; ") || null
+        [local.projectRootNote, local.listingNote, describeSource(loaded)].filter(Boolean).join("; ") ||
+        null
       return localScanResponse(result, mcpNote, loaded.signatures.version)
     }
   )
