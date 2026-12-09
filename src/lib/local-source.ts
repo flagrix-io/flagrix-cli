@@ -879,6 +879,8 @@ export async function readLocalDirectory(
       )
       return
     }
+    // Once the listing has been cut short, don't read the folders still waiting.
+    if (treeTruncated && visitedEntries >= maxEntries) return
     let dirEntries
     try {
       dirEntries = await readdir(absDir, { withFileTypes: true })
@@ -2373,9 +2375,10 @@ function streamTarGzPass(
         rawEntries.push({ path: cleanPath, size, isMacMetaCandidate })
 
         const prevCachedSize = cachedBodies.get(cleanPath)?.byteLength ?? 0
-        // Small macOS metadata bodies are kept even under `.git`, so a real
-        // AppleDouble file such as `__MACOSX/app/.git/._HEAD` is recognised
-        // and doesn't decide the wrapper folder. They never become entries.
+        // Small macOS metadata files are kept even under `.git`, only to check
+        // their first bytes, so a real AppleDouble file such as
+        // `__MACOSX/outer/app/.git/objects/ab/._cdef` doesn't stop `outer/`
+        // being stripped. They are still not scanned.
         const shouldKeep =
           size <= MAX_ARCHIVE_FILE_BYTES &&
           !isNodeModulesPath(cleanPath) &&

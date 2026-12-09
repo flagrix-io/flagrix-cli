@@ -191,11 +191,11 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 
 - `coverage.reason` is `"tree-truncated"` when the listing of a local folder
   stopped early: a folder couldn't be opened, or the scan reached 100,000
-  entries or folders deeper than 64. Only `node_modules/` and Git's own folders
-  are skipped, so a big `.venv/`, `target/` or `.next/` counts too. The files
-  past that point were never listed, so a low result there is `"incomplete"`
-  and exits 4. Stderr names the folder or the limit. Archives flag their own
-  limits as findings.
+  entries or folders deeper than 64. Only `node_modules/` and Git's internal
+  folders such as `.git/objects/` are skipped, so a big `.venv/`, `target/` or
+  `.next/` counts too. The files past that point were never listed, so a low
+  result there is `"incomplete"` and exits 4. Stderr names the folder or the
+  limit. Archives flag their own limits as findings.
 - `verdict` is `"low"`, `"medium"`, `"high"`, or `"incomplete"` when a low
   result rests on files that were never read. It matches the exit code
   (0 / 2 / 3 / 4).

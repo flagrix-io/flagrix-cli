@@ -1879,6 +1879,17 @@ describe("listings that stop early", () => {
     expect(overTree.treeTruncated).toBe(true)
     expect(overTree.listingNote).toBe("stopped listing after 4 entries")
 
+    // The same boundary one folder down, with a sibling folder left over.
+    const capDir = makeTempDir("flagrix-nested-cap-")
+    mkdirSync(join(capDir, "a"))
+    for (const name of ["a1.txt", "a2.txt", "a3.txt"]) writeFileSync(join(capDir, "a", name), "x\n")
+    mkdirSync(join(capDir, "z"))
+    const capTree = await readLocalDirectory(capDir, { maxEntries: 5 })
+    expect(capTree.treeTruncated).toBe(false)
+    writeFileSync(join(capDir, "z", "z1.txt"), "x\n")
+    expect((await readLocalDirectory(capDir, { maxEntries: 5 })).treeTruncated).toBe(true)
+
+
     // A file inside 64 nested folders is listed; archives accept the same path.
     const edge = makeTempDir("flagrix-edge-")
     let edgeDir = edge
@@ -1979,6 +1990,7 @@ describe("listings that stop early", () => {
       expect(await runScan(target, { format: "json" })).toBe(EXIT.HIGH)
       const report = JSON.parse(logs.join("\n"))
       const dups = report.findings.filter((f: { pattern?: string }) => f.pattern === "ARCHIVE_DUPLICATE_ENTRY")
+      expect(dups.length).toBeGreaterThanOrEqual(50)
       expect(dups.length).toBeLessThanOrEqual(51)
       expect(
         dups.some(
