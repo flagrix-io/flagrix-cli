@@ -87,11 +87,12 @@ export type ScanReport = Omit<GitHubScanResult, "executedConfigFloor"> & {
 export function scanReport(result: GitHubScanResult, rulesVersion?: string): ScanReport {
   const coverage = coverageOf(result)
   const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
+  const { executedConfigFloor: _engineFloor, ...rest } = result
   return {
     verdict: coverage.unreliableClear ? "incomplete" : result.riskLevel,
     coverage,
     ...(rulesVersion ? { rulesVersion } : {}),
-    ...result,
+    ...rest,
     ...(floor ? { executedConfigFloor: floor } : {}),
     safeToClone: result.safeToClone && !coverage.unreliableClear
   }

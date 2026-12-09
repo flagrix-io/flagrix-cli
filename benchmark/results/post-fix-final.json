@@ -1,13 +1,13 @@
 {
   "metadata": {
     "benchmarkVersion": "0.1.0",
-    "runAt": "2026-11-25T19:23:05.158Z",
+    "runAt": "2026-12-09T08:22:09.482Z",
     "corpusPath": "/Users/tomas.tilnak/Documents/repos/flagrix-cli/benchmark/corpus.lock.json",
-    "cliVersion": "0.9.0",
-    "engineVersion": "0.10.0",
+    "cliVersion": "0.10.0",
+    "engineVersion": "0.11.0",
     "engineCommitSha": null,
     "engineDirty": false,
-    "rulesVersion": "2026.11.25.001",
+    "rulesVersion": "2026.12.08.001",
     "requestedReadMode": "tarball"
   },
   "metrics": {
@@ -88,7 +88,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 21,
+      "durationMs": 22,
       "error": ""
     },
     {
@@ -131,7 +131,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 5,
+      "durationMs": 6,
       "error": ""
     },
     {
@@ -260,7 +260,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -313,7 +313,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -409,7 +409,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -452,7 +452,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -506,7 +506,7 @@
           "rule": "SUPPLY_CHAIN_INSTALL_HOOK_DOWNLOADER",
           "file": "package.json",
           "line": 1,
-          "description": "npm install hook that downloads (curl/wget/iwr), pipes into a shell, or runs `node -e` with network or exec code. Complements scanner-core's built-in postinstall check (which only looks for curl/wget/http/fetch/eval/exec substrings).\n"
+          "description": "npm install/prepare/prepublish lifecycle hook that downloads (curl/wget/iwr), pipes into a shell, or runs `node -e` with network or exec code. Complements scanner-core's built-in lifecycle check.\n"
         }
       ],
       "filesScanned": 1,
@@ -588,7 +588,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 2,
+      "durationMs": 3,
       "error": ""
     },
     {
@@ -716,7 +716,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 3,
       "error": ""
     },
     {
@@ -825,7 +825,7 @@
           "rule": "SUPPLY_CHAIN_PREINSTALL_SETUP_DROPPER",
           "file": "package.json",
           "line": 1,
-          "description": "CHAINDROP (keyv, Aug 2026) and Tensorlake (Oct 2026) add `preinstall: node setup.mjs`, which downloads Bun and runs Math_Symbol.js.\n The hook runs setup.mjs, which is not in the repository, so what it does on install cannot be reviewed."
+          "description": "CHAINDROP (keyv, Aug 2026) and Tensorlake (Oct 2026) add `preinstall: node setup.mjs` (or prepare/prepublish equivalents), which downloads Bun and runs Math_Symbol.js. Rated by scanner-core's local-script capability closure.\n The hook runs setup.mjs, which is not in the repository, so what it does on install cannot be reviewed."
         }
       ],
       "filesScanned": 2,
@@ -833,7 +833,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 2,
+      "durationMs": 4,
       "error": ""
     },
     {
@@ -940,7 +940,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1057,7 +1057,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -1130,9 +1130,9 @@
       "testPassed": true,
       "categoryDetected": true,
       "verdictPass": true,
-      "actualVerdict": "low",
+      "actualVerdict": "medium",
       "actualScore": 0.15,
-      "safeToClone": true,
+      "safeToClone": false,
       "rulesTriggered": [
         "MCP_CONFIG_SHELL_EXEC"
       ],
@@ -1145,7 +1145,7 @@
           "rule": "MCP_CONFIG_SHELL_EXEC",
           "file": ".amazonq/mcp.json",
           "line": 1,
-          "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .amazonq/mcp.json) whose command is a shell/downloader. CVE-2026-12957 class.\n"
+          "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json, .amazonq/mcp.json) whose command is a shell or downloader. CVE-2026-12957 class.\n"
         }
       ],
       "filesScanned": 1,
@@ -1153,7 +1153,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1282,7 +1282,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1446,7 +1446,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1475,7 +1475,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1622,17 +1622,29 @@
       "categoryDetected": true,
       "verdictPass": true,
       "actualVerdict": "low",
-      "actualScore": 0,
+      "actualScore": 0.0375,
       "safeToClone": true,
-      "rulesTriggered": [],
+      "rulesTriggered": [
+        "MCP_CONFIG_UNPINNED_PACKAGE"
+      ],
       "falsePositiveNotes": "",
-      "findings": [],
+      "findings": [
+        {
+          "severity": "medium",
+          "confidence": "low",
+          "type": "MALWARE_SIGNATURE",
+          "rule": "MCP_CONFIG_UNPINNED_PACKAGE",
+          "file": ".mcp.json",
+          "line": 1,
+          "description": "Committed MCP server config launches an unpinned package via `npx -y` or `uvx` (or `@latest`), letting upstream package changes run automatically. Common in legitimate repos, so on its own this is a low-confidence review signal.\n"
+        }
+      ],
       "filesScanned": 1,
       "filesSkipped": 0,
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1777,7 +1789,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 2,
       "error": ""
     },
     {
@@ -1806,7 +1818,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1812,
+      "durationMs": 2072,
       "error": ""
     },
     {
@@ -1835,7 +1847,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2460,
+      "durationMs": 2526,
       "error": ""
     },
     {
@@ -1864,7 +1876,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1175,
+      "durationMs": 1021,
       "error": ""
     },
     {
@@ -1905,7 +1917,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2337,
+      "durationMs": 2423,
       "error": ""
     },
     {
@@ -2002,7 +2014,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1456,
+      "durationMs": 1464,
       "error": ""
     },
     {
@@ -2031,7 +2043,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 276,
+      "durationMs": 279,
       "error": ""
     },
     {
@@ -2072,7 +2084,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1430,
+      "durationMs": 1243,
       "error": ""
     },
     {
@@ -2101,7 +2113,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 410,
+      "durationMs": 407,
       "error": ""
     },
     {
@@ -2137,12 +2149,12 @@
           "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
         }
       ],
-      "filesScanned": 4496,
-      "filesSkipped": 2774,
+      "filesScanned": 4497,
+      "filesSkipped": 2773,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4694,
+      "durationMs": 4869,
       "error": ""
     },
     {
@@ -2219,7 +2231,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3061,
+      "durationMs": 2849,
       "error": ""
     },
     {
@@ -2243,12 +2255,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 3719,
-      "filesSkipped": 5246,
+      "filesScanned": 3720,
+      "filesSkipped": 5245,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3114,
+      "durationMs": 2902,
       "error": ""
     },
     {
@@ -2298,7 +2310,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3027,
+      "durationMs": 2896,
       "error": ""
     },
     {
@@ -3161,12 +3173,12 @@
           "description": "Minified/obfuscated code detected in source repository"
         }
       ],
-      "filesScanned": 2464,
-      "filesSkipped": 27364,
+      "filesScanned": 2483,
+      "filesSkipped": 27345,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 11975,
+      "durationMs": 11676,
       "error": ""
     },
     {
@@ -3207,7 +3219,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3003,
+      "durationMs": 2788,
       "error": ""
     },
     {
@@ -3319,12 +3331,12 @@
           "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
         }
       ],
-      "filesScanned": 1826,
-      "filesSkipped": 14621,
+      "filesScanned": 1930,
+      "filesSkipped": 14517,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6900,
+      "durationMs": 6837,
       "error": ""
     },
     {
@@ -3463,12 +3475,12 @@
           "description": "Suspicious network communication detected: Hardcoded IP Address (4 occurrences)"
         }
       ],
-      "filesScanned": 1755,
-      "filesSkipped": 1492,
+      "filesScanned": 1757,
+      "filesSkipped": 1490,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 5086,
+      "durationMs": 4622,
       "error": ""
     },
     {
@@ -3541,12 +3553,12 @@
           "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
         }
       ],
-      "filesScanned": 3951,
-      "filesSkipped": 3229,
+      "filesScanned": 3953,
+      "filesSkipped": 3227,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4717,
+      "durationMs": 4551,
       "error": ""
     },
     {
@@ -3597,7 +3609,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3462,
+      "durationMs": 2770,
       "error": ""
     },
     {
@@ -3666,7 +3678,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2941,
+      "durationMs": 2735,
       "error": ""
     },
     {
@@ -3878,12 +3890,12 @@
           "description": "Suspicious network communication detected: Hardcoded IP Address (5 occurrences)"
         }
       ],
-      "filesScanned": 1939,
-      "filesSkipped": 47794,
+      "filesScanned": 1940,
+      "filesSkipped": 47793,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 7570,
+      "durationMs": 6125,
       "error": ""
     },
     {
@@ -3912,7 +3924,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1125,
+      "durationMs": 863,
       "error": ""
     },
     {
@@ -3941,7 +3953,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2837,
+      "durationMs": 2479,
       "error": ""
     },
     {
@@ -3965,12 +3977,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 792,
-      "filesSkipped": 360,
+      "filesScanned": 801,
+      "filesSkipped": 351,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2765,
+      "durationMs": 2704,
       "error": ""
     },
     {
@@ -4011,7 +4023,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 823,
+      "durationMs": 809,
       "error": ""
     },
     {
@@ -4040,7 +4052,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2942,
+      "durationMs": 2770,
       "error": ""
     },
     {
@@ -4081,7 +4093,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2502,
+      "durationMs": 2489,
       "error": ""
     },
     {
@@ -4110,7 +4122,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1137,
+      "durationMs": 1210,
       "error": ""
     },
     {
@@ -4415,7 +4427,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2700,
+      "durationMs": 2866,
       "error": ""
     },
     {
@@ -4439,12 +4451,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 771,
-      "filesSkipped": 282,
+      "filesScanned": 772,
+      "filesSkipped": 281,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3131,
+      "durationMs": 3185,
       "error": ""
     },
     {
@@ -4473,7 +4485,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3051,
+      "durationMs": 2852,
       "error": ""
     },
     {
@@ -4502,7 +4514,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 457,
+      "durationMs": 467,
       "error": ""
     },
     {
@@ -4566,12 +4578,12 @@
           "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
         }
       ],
-      "filesScanned": 3212,
-      "filesSkipped": 1459,
+      "filesScanned": 3213,
+      "filesSkipped": 1458,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3216,
+      "durationMs": 3113,
       "error": ""
     },
     {
@@ -4600,7 +4612,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2689,
+      "durationMs": 2643,
       "error": ""
     },
     {
@@ -4659,7 +4671,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2908,
+      "durationMs": 2874,
       "error": ""
     },
     {
@@ -4700,7 +4712,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3967,
+      "durationMs": 3963,
       "error": ""
     },
     {
@@ -4756,12 +4768,12 @@
           "description": "Install hook (preinstall: node setup.js) runs local setup only: no download-and-execute, no writes outside the project, no credential or environment access, no obfuscation in pnpm11/pnpm/artifacts/exe/setup.js, pnpm11/pnpm/artifacts/exe/platform-pkg-name.js."
         }
       ],
-      "filesScanned": 2714,
-      "filesSkipped": 2355,
+      "filesScanned": 2715,
+      "filesSkipped": 2354,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3537,
+      "durationMs": 3553,
       "error": ""
     },
     {
@@ -4933,7 +4945,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4435,
+      "durationMs": 4361,
       "error": ""
     },
     {
@@ -5079,7 +5091,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4805,
+      "durationMs": 4845,
       "error": ""
     },
     {
@@ -5149,7 +5161,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1848,
+      "durationMs": 1914,
       "error": ""
     },
     {
@@ -5224,12 +5236,12 @@
           "description": "Extremely long line detected (6,913 characters). Malicious code may be hidden far to the right. Affected: Line 409 (6,913 chars)"
         }
       ],
-      "filesScanned": 631,
-      "filesSkipped": 1585,
+      "filesScanned": 632,
+      "filesSkipped": 1584,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2703,
+      "durationMs": 2826,
       "error": ""
     },
     {
@@ -5408,7 +5420,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6691,
+      "durationMs": 6547,
       "error": ""
     },
     {
@@ -5577,7 +5589,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4325,
+      "durationMs": 3937,
       "error": ""
     },
     {
@@ -5647,7 +5659,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3157,
+      "durationMs": 2942,
       "error": ""
     },
     {
@@ -5824,12 +5836,12 @@
           "description": "Minified/obfuscated code detected in source repository"
         }
       ],
-      "filesScanned": 1199,
-      "filesSkipped": 4804,
+      "filesScanned": 1201,
+      "filesSkipped": 4802,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6437,
+      "durationMs": 6606,
       "error": ""
     },
     {
@@ -5870,7 +5882,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3277,
+      "durationMs": 3184,
       "error": ""
     },
     {
@@ -5949,7 +5961,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3100,
+      "durationMs": 3064,
       "error": ""
     },
     {
@@ -5978,7 +5990,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2444,
+      "durationMs": 2430,
       "error": ""
     },
     {
@@ -6007,7 +6019,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1363,
+      "durationMs": 1328,
       "error": ""
     },
     {
@@ -6104,7 +6116,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3340,
+      "durationMs": 2954,
       "error": ""
     },
     {
@@ -6133,7 +6145,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6357,
+      "durationMs": 4413,
       "error": ""
     },
     {
@@ -6305,7 +6317,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6358,7 +6370,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -6583,7 +6595,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6927,7 +6939,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -6970,7 +6982,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -7142,7 +7154,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -7185,7 +7197,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -7228,7 +7240,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     }
   ]
