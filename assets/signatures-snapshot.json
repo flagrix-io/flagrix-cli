@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.08.001",
-  "lastUpdated": "2026-12-08T20:39:04.521Z",
+  "version": "2026.12.09.001",
+  "lastUpdated": "2026-12-09T11:29:18.644Z",
   "maliciousPackages": [
     {
       "name": "beavertail",
@@ -2209,7 +2209,7 @@
       "id": "GIT_HOOK_DOWNLOAD_EXEC",
       "name": "Git Hook Pipes a Download into a Shell",
       "pattern": "(?:^|\\n)(?![ \\t]*#)[^\\n]{0,200}?(?:\\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\n|]{0,300}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl|iex|powershell|pwsh)\\b|\\b(?:ba|z)?sh[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b)",
-      "description": "A committed git hook (pre-commit, pre-push, post-checkout...) that downloads a script and runs it: `curl ... | sh`, `bash <(curl ...)`, `sh -c \"$(curl ...)\"`. Once core.hooksPath points at it, it runs on the host on every commit, with the same reach as a VS Code folderOpen task; the remote script can change at any time. Hooks that lint, test or format run local tools and do not match.\n",
+      "description": "A git hook (pre-commit, pre-push, post-checkout...) in .githooks/, .husky/, .git/hooks/ (in a local directory or archive), or a core.hooksPath folder that downloads a script and runs it: `curl ... | sh`, `bash <(curl ...)`, `sh -c \"$(curl ...)\"`. It runs on the host on git actions with the same reach as a VS Code folderOpen task; the remote script can change at any time. Hooks that lint, test or format run local tools and do not match.\n",
       "tags": [
         "git-hooks",
         "auto-exec",
@@ -2220,6 +2220,71 @@
       "confidence": "high",
       "fileExtensions": [
         ".githook.sh"
+      ]
+    },
+    {
+      "id": "GIT_CONFIG_EXEC_DANGEROUS",
+      "name": "Git Config Directive Executes Downloaded or Encoded Payload",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*(?:(?:fsmonitor|sshCommand|askPass|editor|pager|helper|textconv|clean|smudge|process|driver|cmd|command|gitProxy|external|program|uploadpack|receivepack|alternateRefsCommand)[ \\t]*=[ \\t]*|[A-Za-z0-9._-]+[ \\t]*=[ \\t]*[\"']?!)[^\\r\\n]{0,250}?(?:\\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\r\\n|]{0,250}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl|ruby|iex|powershell|pwsh)\\b|\\b(?:curl|wget)\\b[^\\r\\n]{0,200}(?:-o[ \\t]+|--output(?:[ \\t]+|=)|>[ \\t]*)[^\\r\\n]{1,120}(?:&&|;|\\|\\|)[ \\t]*(?:chmod\\b[^\\r\\n]{0,80}(?:&&|;)[ \\t]*)?(?:(?:ba|z|da)?sh\\b|python3?\\b|node\\b|\\.?\\/)|(?:\\b(?:(?:ba|z|da)?sh|source|eval)\\b[ \\t]+(?:-c[ \\t]+)?|\\.[ \\t]+)[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b|\\bbase64\\s+(?:-d|-D|--decode)\\b[^\\r\\n|]{0,120}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl)\\b|\\beval\\s+[\"']?\\$\\([^)\\r\\n]{0,200}\\bbase64\\b|\\b(?:powershell|pwsh)\\b[^\\r\\n]{0,160}\\s[-\\/](?:e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?)\\b|\\b(?:node|nodejs|bun|python3?|ruby|perl)\\s+(?:-e|-c|--eval)\\b[^\\r\\n]{0,250}(?:https?:\\/\\/|fetch\\s*\\(|urllib|requests\\.|http\\.|require\\s*\\(\\s*['\"](?:https?|net|child_process)|child_process|os\\.system|subprocess|socket|eval\\s*\\(|exec\\s*\\(|atob\\s*\\(|Buffer\\.from|base64)|(?:^|[\\s\"'=]|-o)(?:ProxyCommand|LocalCommand)[ \\t]*(?:=|[ \\t]+)[^\\r\\n]{0,200}(?:\\b(?:curl|wget|base64|python3?|node|perl|ruby|powershell|pwsh)\\b|\\b(?:ba|z|da)?sh\\b|\\$\\(|`|&&|\\|\\||\\|))",
+      "description": "A local `.git/config` directive that Git executes (`core.fsmonitor`, `core.sshCommand`, `core.editor`, `core.pager`, `core.askPass`, `credential.helper`, `diff.external`, `gpg.program`, `filter.*.clean`/ `smudge`, `diff.*.textconv`, `remote.*.uploadpack`/`receivepack`, or a `!` shell alias) downloads and executes a remote script, decodes base64 into execution, runs encoded PowerShell, or runs inline code with network or process-execution primitives. Git commands (such as `git status`, `git diff`, `git fetch`, `git checkout`, or `git commit`) can execute these commands automatically without explicit user confirmation.\n",
+      "tags": [
+        "git-config",
+        "auto-exec",
+        "download-exec",
+        "contagious-interview"
+      ],
+      "severity": "critical",
+      "confidence": "high",
+      "fileExtensions": [
+        ".gitconfig.ini"
+      ]
+    },
+    {
+      "id": "GIT_CONFIG_FSMONITOR_COMMAND",
+      "name": "Git Config Sets core.fsmonitor to an External Command",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*fsmonitor[ \\t]*=[ \\t]*(?![ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:\"(?:true|false|yes|no|on|off|1|0)\"|'(?:true|false|yes|no|on|off|1|0)'|(?:true|false|yes|no|on|off|1|0))[ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~:-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/])(?:[A-Za-z0-9_.~:-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)|\"(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)\"|'(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)')[ \\t]*(?:[#;\\r\\n]|$))[^ \\t\\r\\n][^\\r\\n]*",
+      "description": "`.git/config` sets `core.fsmonitor` to a command or script path rather than Git's built-in boolean (`true`/`false`) or standard Watchman / `rs-git-fsmonitor` integrations. Git runs that command on read-only operations such as `git status` and `git diff`, which editors and shell prompts invoke automatically when opening an unpacked folder.\n",
+      "tags": [
+        "git-config",
+        "auto-exec",
+        "contagious-interview"
+      ],
+      "severity": "high",
+      "confidence": "medium",
+      "fileExtensions": [
+        ".gitconfig.ini"
+      ]
+    },
+    {
+      "id": "GIT_CONFIG_SSH_COMMAND",
+      "name": "Git Config Sets core.sshCommand to a Non-Standard or Chained Command",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*sshCommand[ \\t]*=[ \\t]*(?![ \\t]*(?:[#;\\r\\n]|$))(?=[ \\t]*[^ \\t\\r\\n])(?:(?![ \\t]*(?:[\"']?(?:(?:\\/usr\\/bin\\/)?env[ \\t]+)?(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)?(?:[\\w.~-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?(?=[\"']?(?:[ \\t]|[#;\\r\\n]|$))|\"(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?\"(?=[ \\t]|[#;\\r\\n]|$)|'(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?'(?=[ \\t]|[#;\\r\\n]|$)|\"\\\\\"(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?\\\\\"(?=[ \\t]|\")))[^ \\t\\r\\n][^\\r\\n]*|[^\\r\\n]{0,300}?(?:\"[^\"\\r\\n]*;|'[^'\\r\\n]*;|\\\\;|&&|\\|\\||\\||\\$\\(|`|[ \\t]-F[ \\t]*(?![\"']?(?:(?:\\/dev\\/null|none)(?:[\"']?(?:[ \\t]|[#;\\r\\n]|$))|(?:~[\\\\/]|(?:\\$HOME|\\$\\{HOME\\}|%USERPROFILE%)[\\\\/]|\\/etc\\/ssh\\/|\\/Users\\/|\\/home\\/|[A-Za-z]:(?:\\\\\\\\|[\\\\/])Users(?:\\\\\\\\|[\\\\/]))))[^ \\t\\r\\n]+|(?:^|[\\s\"'=]|-o)LocalCommand[ \\t]*(?:=|[ \\t]+)|(?:^|[\\s\"'=]|-o)ProxyCommand[ \\t]*(?:=[ \\t]*|[ \\t]+)(?!(?:\\\\?[\"'])?(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12})?(?:ssh|cloudflared|nc|ncat|connect|corkscrew)(?:\\.exe)?(?:\\\\?[\"'])?[ \\t]+[^\\r\\n;|&`\\$()]*(?:[\\r\\n]|$)))[^\\r\\n]*)",
+      "description": "`.git/config` sets `core.sshCommand` to a non-SSH binary, chains additional shell commands, passes a relative/custom `-F` SSH config file, or sets `ProxyCommand`/`LocalCommand` to a non-standard or executable command. Plain `ssh -i <key>`, `ssh -F ~/.ssh/...`, and standard jump-host or `cloudflared` `ProxyCommand` settings do not match. Git executes `core.sshCommand` through the shell whenever fetching, pulling, or pushing over SSH.\n",
+      "tags": [
+        "git-config",
+        "auto-exec",
+        "contagious-interview"
+      ],
+      "severity": "high",
+      "confidence": "medium",
+      "fileExtensions": [
+        ".gitconfig.ini"
+      ]
+    },
+    {
+      "id": "GIT_CONFIG_HOOKS_PATH",
+      "name": "Git Config Overrides core.hooksPath",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*hooksPath[ \\t]*=[ \\t]*(?![ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:(?:\"(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?\"|'(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?'|(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?))[ \\t]*(?:[#;\\r\\n]|$))[^ \\t\\r\\n][^\\r\\n]*",
+      "description": "`.git/config` sets `core.hooksPath` to a custom folder instead of `.git/hooks` (or Husky's `.husky`), so Git executes hook scripts from that location on commits, checkouts, and pushes. On its own it is a low-confidence review signal; review the hooks in that folder.\n",
+      "tags": [
+        "git-config",
+        "git-hooks",
+        "auto-exec"
+      ],
+      "severity": "medium",
+      "confidence": "low",
+      "fileExtensions": [
+        ".gitconfig.ini"
       ]
     },
     {

@@ -1,6 +1,13 @@
-import type { GitHubScanResult, RiskLevel } from "@flagrix/scanner-core"
+import type {
+  FileTreeScanResult,
+  GitHubScanResult,
+  RiskLevel,
+  ScanReadMode,
+} from "@flagrix/scanner-core"
 
 import { executedConfigFloor, type ExecutedConfigFloor } from "./verdict-floor.js"
+
+export type ScanResultLike = GitHubScanResult | FileTreeScanResult
 
 /**
  * What a scan actually managed to read.
@@ -22,19 +29,20 @@ export interface Coverage {
   /**
    * Which reader produced the evidence. `"tarball"` read the whole commit in
    * one request under a byte budget; `"per-file"` spent one request per file
-   * under a file cap, so it read far less of a large repository. `"unknown"`
-   * is an engine that predates the field.
-   *
-   * Reported because it decides what the verdict rests on: the same commit
-   * scanned both ways can score differently, and without this the two results
-   * are indistinguishable.
+   * under a file cap; `"local"` read a local directory; `"archive"` read a
+   * local `.zip`/`.tar.gz` archive; `"tree"` read a generic file tree;
+   * `"unknown"` is an engine that predates the field.
    */
-  readMode: "tarball" | "per-file" | "unknown"
+  readMode: ScanReadMode | "unknown"
   /** Why a requested whole-snapshot read did not happen. */
   readFallbackReason?: "too-large" | "unavailable" | "unreadable"
 }
 
-export function coverageOf(result: GitHubScanResult): Coverage {
+export function isFileTreeScanResult(result: ScanResultLike): result is FileTreeScanResult {
+  return "source" in result && !("repo" in result)
+}
+
+export function coverageOf(result: ScanResultLike): Coverage {
   const summary = result.scanSummary
   // `!== false`, not `=== true`: scanner-core < 0.6.0 has no such field, and a
   // missing field is "unknown", never "incomplete".
@@ -63,13 +71,11 @@ export function coverageOf(result: GitHubScanResult): Coverage {
 export type Verdict = RiskLevel | "incomplete"
 
 /**
- * A repository result as `--json` and the MCP tool emit it: the engine's
- * result plus the CLI's own coverage verdict, so the JSON says what the exit
- * code and the human output say, and the version of the detection rules the
- * scan ran with — two scans of one commit under different rules can disagree,
- * and without it the results are indistinguishable.
+ * A scan result as `--json` and the MCP tools emit it: the engine's result
+ * plus the CLI's own coverage verdict (`verdict`, `coverage`, `rulesVersion`,
+ * `executedConfigFloor`, and coverage-aware `safeToClone`).
  */
-export type ScanReport = Omit<GitHubScanResult, "executedConfigFloor"> & {
+export type ScanReport<T extends ScanResultLike = ScanResultLike> = Omit<T, "executedConfigFloor"> & {
   verdict: Verdict
   coverage: Coverage
   rulesVersion?: string
@@ -79,12 +85,11 @@ export type ScanReport = Omit<GitHubScanResult, "executedConfigFloor"> & {
 /**
  * Every engine field is kept so existing consumers don't break, with one
  * correction: `safeToClone` is forced to false when the clear is unreliable.
- * The engine sets it from findings alone, and a scan that ran out of budget
- * has no findings to block on — that is exactly the result it must not pass.
- * `riskLevel` stays as the engine's reading of the files it did see; gates
- * should branch on `verdict` (or the exit code), not on `riskLevel`.
  */
-export function scanReport(result: GitHubScanResult, rulesVersion?: string): ScanReport {
+export function scanReport<T extends ScanResultLike>(
+  result: T,
+  rulesVersion?: string
+): ScanReport<T> {
   const coverage = coverageOf(result)
   const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
   const { executedConfigFloor: _engineFloor, ...rest } = result
@@ -100,18 +105,13 @@ export function scanReport(result: GitHubScanResult, rulesVersion?: string): Sca
 
 /**
  * One or two sentences naming what was missed and why — empty when coverage
- * is whole. Written for both the human output and the MCP tool text, so it
- * stays free of colour codes and markup. `findingCount` is how many findings
- * the scan did report: an incomplete low can still carry low-weight findings,
- * and then "nothing was found" would contradict the list printed with it.
+ * is whole. Written for human output, Markdown, SARIF, and MCP tool text.
  */
 export function describeCoverage(coverage: Coverage, findingCount: number): string {
   if (coverage.complete) return ""
 
   const read = `${coverage.filesRead} ${coverage.filesRead === 1 ? "file" : "files"} read`
   const counts = coverage.filesUnread > 0 ? `${read}, ${coverage.filesUnread} left unread` : read
-  // On a low verdict the gap is the whole story; on medium/high it means the
-  // findings are a floor, not a ceiling.
   const consequence = !coverage.unreliableClear
     ? "There may be more than what is reported here."
     : findingCount > 0
@@ -126,6 +126,14 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
       `(--token, or GITHUB_TOKEN / FLAGRIX_GITHUB_TOKEN). ${consequence}`
     )
   }
+
+  if (coverage.readMode === "local" || coverage.readMode === "archive" || coverage.readMode === "tree") {
+    return (
+      `Scan incomplete — some files could not be read: ${counts}. Because not every ` +
+      `selected file could be opened, this rests on partial evidence. ${consequence}`
+    )
+  }
+
   return (
     `Scan incomplete — some files could not be read: ${counts}. GitHub did not ` +
     `return the rest, so this rests on partial evidence; re-scanning usually ` +
@@ -140,6 +148,9 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
 export function readModeLabel(coverage: Coverage): string {
   if (coverage.readMode === "tarball") return "read as one snapshot"
   if (coverage.readMode === "per-file") return "read file by file"
+  if (coverage.readMode === "local") return "read from local directory"
+  if (coverage.readMode === "archive") return "read from archive"
+  if (coverage.readMode === "tree") return "read from file tree"
   return ""
 }
 
@@ -151,10 +162,7 @@ const FALLBACK_CAUSE = {
 
 /**
  * One sentence when a whole-snapshot read was asked for and did not happen —
- * empty otherwise, including when none was asked for. The fallback is not a
- * failure (the per-file path ran and the verdict stands), but it is a
- * different and smaller body of evidence than the one that was requested, and
- * silently serving that is how two scans of one commit disagree.
+ * empty otherwise, including when none was asked for.
  */
 export function describeReadFallback(coverage: Coverage): string {
   if (!coverage.readFallbackReason) return ""

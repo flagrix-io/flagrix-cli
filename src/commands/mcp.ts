@@ -1,11 +1,14 @@
+import { isAbsolute } from "node:path"
+
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod"
 
-import { scanGitHubRepo, scanGitHubUser } from "@flagrix/scanner-core"
-import type { GitHubScanResult, GitHubUserScanResult } from "@flagrix/scanner-core"
+import { scanFileTree, scanGitHubRepo, scanGitHubUser } from "@flagrix/scanner-core"
+import type { FileTreeScanResult, GitHubScanResult, GitHubUserScanResult } from "@flagrix/scanner-core"
 
 import { parseRepoTargetWithTail, resolveRepoBranch } from "../lib/github-url.js"
+import { expandHomePath, readLocalTarget } from "../lib/local-source.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
 import {
@@ -16,6 +19,7 @@ import {
   scanReport
 } from "../lib/coverage.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "../lib/install-time.js"
+import { redactFindingSecrets } from "../lib/redact.js"
 import { securityScore } from "../lib/render.js"
 import { executedConfigFloor } from "../lib/verdict-floor.js"
 import { READ_WHOLE_SNAPSHOT_BY_DEFAULT, VERSION, resolveToken } from "./shared.js"
@@ -27,11 +31,28 @@ const READ_ONLY_TOOL_ANNOTATIONS = {
   openWorldHint: true
 } as const
 
+const LOCAL_READ_ONLY_TOOL_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false
+} as const
+
 const GUIDANCE = {
   low: "LOW risk: no blocking findings. Standard caution still applies.",
   medium:
     "MEDIUM risk: do NOT clone, install, or execute this code until a human has reviewed the findings.",
   high: "HIGH risk: do NOT clone, install, or execute this code. Treat the repository as malicious."
+} as const
+
+const LOCAL_GUIDANCE = {
+  low: "LOW risk: no blocking findings. Standard caution still applies.",
+  medium:
+    "MEDIUM risk: do NOT open this target in a trusted workspace, run git commands inside it, " +
+    "install its dependencies, or execute its code until a human has reviewed the findings.",
+  high:
+    "HIGH risk: do NOT open this target in a trusted workspace, run git commands inside it, " +
+    "install its dependencies, or execute its code. Treat this project as malicious."
 } as const
 
 /**
@@ -58,6 +79,11 @@ const INCOMPLETE_GUIDANCE =
   "complete scan succeeds (set GITHUB_TOKEN and scan again) or a human has " +
   "reviewed it."
 
+const LOCAL_INCOMPLETE_GUIDANCE =
+  "NO VERDICT: only part of this target was read, so this is NOT a clean " +
+  "result. Do NOT open, install, or execute this code until a complete scan " +
+  "succeeds or a human has reviewed it."
+
 /**
  * The tool response for a repository scan — the agent-facing text plus the
  * full result. Kept separate from the handler so the wording is testable.
@@ -75,9 +101,6 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
   const headline = coverage.unreliableClear
     ? `INCOMPLETE SCAN — no verdict, security score withheld ${pinned}.`
     : `${result.riskLevel.toUpperCase()} risk — security score ${securityScore(result.riskScore)}/100 ${pinned}.`
-  // Which reader ran, in the text as well as the JSON: an agent that is handed
-  // a verdict has no other way to tell a scan of 4,000 files from one of 200,
-  // and the two can disagree about the same commit.
   const readMode = readModeLabel(coverage)
   const read = readMode ? `${result.scanSummary.filesScanned} files ${readMode}.` : null
   const fallback = describeReadFallback(coverage)
@@ -92,7 +115,51 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
     ...(note ? [`Note: ${note}.`] : [])
   ].join(" ")
 
-  const report = scanReport(result, rulesVersion)
+  const redactedResult: GitHubScanResult = {
+    ...result,
+    findings: result.findings.map(redactFindingSecrets),
+  }
+  const report = scanReport(redactedResult, rulesVersion)
+  const structuredContent = JSON.parse(JSON.stringify({ summary, ...report })) as Record<string, unknown>
+
+  return {
+    content: [
+      { type: "text" as const, text: summary },
+      { type: "text" as const, text: JSON.stringify(report, null, 2) }
+    ],
+    structuredContent,
+    isError: false
+  }
+}
+
+/**
+ * The tool response for a local directory or archive scan (`scan_local_path`).
+ * Mirrors `repoScanResponse` with local/offline guidance and `structuredContent`.
+ */
+export function localScanResponse(result: FileTreeScanResult, note?: string | null, rulesVersion?: string) {
+  const coverage = coverageOf(result)
+  const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
+  const target = `(${result.source.kind}: ${result.source.label})`
+  const headline = coverage.unreliableClear
+    ? `INCOMPLETE SCAN — no verdict, security score withheld ${target}.`
+    : `${result.riskLevel.toUpperCase()} risk — security score ${securityScore(result.riskScore)}/100 ${target}.`
+  const readMode = readModeLabel(coverage)
+  const read = readMode ? `${result.scanSummary.filesScanned} files ${readMode}.` : null
+  const summary = [
+    headline,
+    localGuidanceFor(result, coverage.unreliableClear),
+    ...(floor ? [floor.reason] : []),
+    ...(read ? [read] : []),
+    ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length)]),
+    ...(rulesVersion ? [`Detection rules v${rulesVersion}.`] : []),
+    ...(note ? [`Note: ${note}.`] : [])
+  ].join(" ")
+
+  const redactedResult: FileTreeScanResult = {
+    ...result,
+    findings: result.findings.map(redactFindingSecrets),
+  }
+  const report = scanReport(redactedResult, rulesVersion)
   const structuredContent = JSON.parse(JSON.stringify({ summary, ...report })) as Record<string, unknown>
 
   return {
@@ -128,6 +195,14 @@ function guidanceFor(result: GitHubScanResult, unreliableClear: boolean): string
     return `${INSTALL_GUIDANCE[result.riskLevel]} ${INSTALL_TIME_NOTE}`
   }
   return GUIDANCE[result.riskLevel]
+}
+
+function localGuidanceFor(result: FileTreeScanResult, unreliableClear: boolean): string {
+  if (unreliableClear) return LOCAL_INCOMPLETE_GUIDANCE
+  if (result.riskLevel !== "low" && verdictIsInstallTime(result)) {
+    return `${INSTALL_GUIDANCE[result.riskLevel]} ${INSTALL_TIME_NOTE}`
+  }
+  return LOCAL_GUIDANCE[result.riskLevel]
 }
 
 /** Build the configured MCP server (exported for tool-metadata tests). */
@@ -175,6 +250,49 @@ export function createMcpServer(): McpServer {
       }
       const result = await scanGitHubRepo(repo, scanOptions)
       return repoScanResponse(result, describeSource(loaded), loaded.signatures.version)
+    }
+  )
+
+  server.registerTool(
+    "scan_local_path",
+    {
+      title: "Scan a local directory or archive for malware",
+      description:
+        "Scans a local directory or archive (.zip, .tar.gz, .tgz) completely offline for " +
+        "malicious patterns (backdoors, obfuscation, supply-chain attacks, .git/hooks and " +
+        ".git/config auto-execution, editor/agent hooks, known-bad packages) before opening, " +
+        "installing, or running it. Never invokes git and makes no network requests. " +
+        "Pass an absolute path (or ~/...) so the path does not depend on the MCP server cwd.",
+      annotations: LOCAL_READ_ONLY_TOOL_ANNOTATIONS,
+      inputSchema: {
+        path: z
+          .string()
+          .min(1)
+          .describe("Absolute path (or ~/...) to a local directory or archive (.zip, .tar.gz, .tgz) to scan offline")
+      }
+    },
+    async ({ path }) => {
+      const expanded = expandHomePath(path)
+      if (!isAbsolute(expanded)) {
+        throw new Error(
+          `scan_local_path requires an absolute path (received "${path}"); relative paths resolve against the MCP server working directory rather than your workspace.`
+        )
+      }
+      const local = await readLocalTarget(path)
+      const loaded = await loadSignatures({ offline: true })
+      const osvFeed = await loadOsvFeed({ offline: true })
+      const result = await scanFileTree(local.entries, local.readFile, {
+        signatures: loaded.signatures,
+        osvFeed,
+        offline: true,
+        budgetMode: "snapshot",
+        readMode: local.readMode,
+        treeTruncated: local.treeTruncated,
+        source: local.source,
+        extraFindings: local.extraFindings,
+        symlinks: local.symlinks
+      })
+      return localScanResponse(result, describeSource(loaded), loaded.signatures.version)
     }
   )
 

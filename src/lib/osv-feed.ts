@@ -70,13 +70,15 @@ async function writeCache(entry: CacheFile): Promise<void> {
 /**
  * Fresh cache → remote (conditional on the cached ETag, so an unchanged
  * 5.6 MB feed isn't downloaded again) → stale cache → none.
- * FLAGRIX_OSV_FEED=0 turns it off.
+ * FLAGRIX_OSV_FEED=0 turns it off. When `offline` is true, returns any cached
+ * feed without making network requests.
  */
-export async function loadOsvFeed(): Promise<OsvFeed | undefined> {
+export async function loadOsvFeed(options: { offline?: boolean } = {}): Promise<OsvFeed | undefined> {
   if (process.env.FLAGRIX_OSV_FEED === "0") return undefined
 
   const cached = await readCache()
   const cachedFeed = cached && isFeed(cached.data) ? cached.data : undefined
+  if (options.offline) return cachedFeed
   if (cachedFeed && Date.now() - new Date(cached!.fetchedAt).getTime() < CACHE_TTL_MS) {
     return cachedFeed
   }

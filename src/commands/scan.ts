@@ -1,28 +1,98 @@
-import { scanGitHubRepo } from "@flagrix/scanner-core"
+import { scanFileTree, scanGitHubRepo } from "@flagrix/scanner-core"
+import type { YaraRule } from "@flagrix/scanner-core"
 
 import { parseRepoTargetWithTail, resolveRepoBranch } from "../lib/github-url.js"
+import { isLocalScanTarget, readLocalTarget } from "../lib/local-source.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
 import { renderRepoResult } from "../lib/render.js"
-import { scanReport } from "../lib/coverage.js"
+import { renderMarkdownReport } from "../lib/format-markdown.js"
+import { renderSarifReport } from "../lib/format-sarif.js"
+import { scanReport, type ScanResultLike } from "../lib/coverage.js"
 import {
   EXIT,
   READ_WHOLE_SNAPSHOT_BY_DEFAULT,
   exitCodeForScan,
+  resolveOutputFormat,
   resolveToken,
-  wantJson
+  type OutputFormat,
 } from "./shared.js"
 
 export interface ScanOptions {
   ref?: string
   json?: boolean
+  format?: string
   token?: string
   /** Read the whole commit in one request; unset takes the default. */
   tarball?: boolean
 }
 
-/** `flagrix scan <url|owner/repo>` — returns the process exit code. */
+function formatScanOutput(
+  result: ScanResultLike,
+  format: OutputFormat,
+  rulesVersion: string,
+  yaraRules: readonly YaraRule[],
+  note?: string | null
+): string {
+  switch (format) {
+    case "json":
+      return JSON.stringify(scanReport(result, rulesVersion), null, 2)
+    case "markdown":
+      return renderMarkdownReport(result, rulesVersion, note)
+    case "sarif":
+      return renderSarifReport(result, { rulesVersion, yaraRules })
+    case "text":
+      return renderRepoResult(result, rulesVersion)
+  }
+}
+
+/** `flagrix scan <url|owner/repo|dir|archive>` — returns the process exit code. */
 export async function runScan(target: string, options: ScanOptions): Promise<number> {
+  let format: OutputFormat
+  try {
+    format = resolveOutputFormat(options.format, options.json)
+  } catch (error) {
+    console.error(`flagrix: ${(error as Error).message}`)
+    return EXIT.ERROR
+  }
+
+  if (isLocalScanTarget(target, { ref: options.ref })) {
+    if (options.ref) {
+      console.error("flagrix: --ref is only supported for GitHub repositories")
+      return EXIT.ERROR
+    }
+    try {
+      const local = await readLocalTarget(target)
+      if (local.disambiguationNote) {
+        console.error(`flagrix: ${local.disambiguationNote}`)
+      }
+      const loaded = await loadSignatures({ offline: true })
+      const note = describeSource(loaded)
+      if (note) console.error(`flagrix: ${note}`)
+
+      const osvFeed = await loadOsvFeed({ offline: true })
+      const result = await scanFileTree(local.entries, local.readFile, {
+        signatures: loaded.signatures,
+        osvFeed,
+        offline: true,
+        budgetMode: "snapshot",
+        readMode: local.readMode,
+        treeTruncated: local.treeTruncated,
+        source: local.source,
+        extraFindings: local.extraFindings,
+        symlinks: local.symlinks,
+      })
+
+      console.log(
+        formatScanOutput(result, format, loaded.signatures.version, loaded.signatures.yaraRules, note)
+      )
+      return exitCodeForScan(result)
+    } catch (error) {
+      console.error(`flagrix: scan failed — ${(error as Error).message}`)
+      return EXIT.ERROR
+    }
+  }
+
   let parsed
   try {
     parsed = parseRepoTargetWithTail(target, options.ref)
@@ -38,23 +108,15 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
     const note = describeSource(loaded)
     if (note) console.error(`flagrix: ${note}`)
 
-    // Passed as a variable: `osvFeed` is a scanner-core >= 0.5 option, and
-    // older engines simply ignore it.
     const scanOptions = {
       signatures: loaded.signatures,
       githubToken,
       osvFeed: await loadOsvFeed(),
-      // A scanner-core >= 0.8 option; older engines ignore it and report no
-      // read mode, which the coverage report calls "unknown".
-      tarball: options.tarball ?? READ_WHOLE_SNAPSHOT_BY_DEFAULT
+      tarball: options.tarball ?? READ_WHOLE_SNAPSHOT_BY_DEFAULT,
     }
     const result = await scanGitHubRepo(repo, scanOptions)
 
-    if (wantJson(options.json)) {
-      console.log(JSON.stringify(scanReport(result, loaded.signatures.version), null, 2))
-    } else {
-      console.log(renderRepoResult(result, loaded.signatures.version))
-    }
+    console.log(formatScanOutput(result, format, loaded.signatures.version, loaded.signatures.yaraRules))
     return exitCodeForScan(result)
   } catch (error) {
     console.error(`flagrix: scan failed — ${(error as Error).message}`)

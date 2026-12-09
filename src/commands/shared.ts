@@ -1,6 +1,6 @@
-import type { GitHubScanResult, RiskLevel } from "@flagrix/scanner-core"
+import type { RiskLevel } from "@flagrix/scanner-core"
 
-import { coverageOf } from "../lib/coverage.js"
+import { coverageOf, type ScanResultLike } from "../lib/coverage.js"
 
 /**
  * The exit-code contract (documented in --help and README):
@@ -67,7 +67,7 @@ export function exitCodeFor(level: RiskLevel): number {
  * A medium or high result keeps its own code: the findings stand regardless
  * of what else went unread.
  */
-export function exitCodeForScan(result: GitHubScanResult): number {
+export function exitCodeForScan(result: ScanResultLike): number {
   return coverageOf(result).unreliableClear ? EXIT.INCOMPLETE : exitCodeFor(result.riskLevel)
 }
 
@@ -78,4 +78,37 @@ export function resolveToken(flag?: string): string | undefined {
 /** JSON when asked — or automatically when stdout is piped (agents, hooks, CI). */
 export function wantJson(flag?: boolean): boolean {
   return flag ?? !process.stdout.isTTY
+}
+
+export type OutputFormat = "text" | "json" | "markdown" | "sarif"
+
+/**
+ * Resolve the output format from `--format` and `--json`.
+ * `--format` always overrides piped-stdout JSON auto-detection so
+ * `flagrix scan . --format markdown > report.md` and `--format sarif > out.sarif`
+ * work directly. When neither is given, piped stdout stays JSON for backwards
+ * compatibility with agents, hooks, and CI scripts.
+ */
+export function resolveOutputFormat(formatFlag?: string, jsonFlag?: boolean): OutputFormat {
+  if (formatFlag !== undefined) {
+    const normalized = formatFlag.trim().toLowerCase()
+    const parsed: OutputFormat | null =
+      normalized === "text"
+        ? "text"
+        : normalized === "json"
+          ? "json"
+          : normalized === "markdown" || normalized === "md"
+            ? "markdown"
+            : normalized === "sarif"
+              ? "sarif"
+              : null
+    if (!parsed) {
+      throw new Error(`unknown format "${formatFlag}" (expected text, json, markdown, or sarif)`)
+    }
+    if (jsonFlag === true && parsed !== "json") {
+      throw new Error(`--json cannot be combined with --format ${parsed}`)
+    }
+    return parsed
+  }
+  return wantJson(jsonFlag) ? "json" : "text"
 }
