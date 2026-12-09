@@ -46,6 +46,7 @@ export const MAX_ARCHIVE_SEGMENT_LENGTH = 512
 export const MAX_LOCAL_ENTRIES = 100_000
 export const MAX_LOCAL_DIR_DEPTH = 64
 const MAX_ARCHIVE_FINDINGS_PER_PATTERN = 50
+const MAX_MAC_METADATA_BODY_BYTES = 64 * 1024
 
 const ARCHIVE_EXTENSION_RE = /\.(?:zip|tar\.gz|tgz)$/i
 const ZIP_EXTENSION_RE = /\.zip$/i
@@ -878,10 +879,6 @@ export async function readLocalDirectory(
       )
       return
     }
-    if (visitedEntries >= maxEntries) {
-      treeTruncated = true
-      return
-    }
     let dirEntries
     try {
       dirEntries = await readdir(absDir, { withFileTypes: true })
@@ -904,6 +901,11 @@ export async function readLocalDirectory(
           "medium"
         )
       }
+      return
+    }
+    // Only a folder with entries left unlisted makes the listing incomplete.
+    if (dirEntries.length > 0 && visitedEntries >= maxEntries) {
+      stopListing(`stopped listing after ${maxEntries.toLocaleString("en-US")} entries`)
       return
     }
     // Sort deterministically so scans produce identical ordering across
@@ -2371,10 +2373,13 @@ function streamTarGzPass(
         rawEntries.push({ path: cleanPath, size, isMacMetaCandidate })
 
         const prevCachedSize = cachedBodies.get(cleanPath)?.byteLength ?? 0
+        // Small macOS metadata bodies are kept even under `.git`, so a real
+        // AppleDouble file such as `__MACOSX/app/.git/._HEAD` is recognised
+        // and doesn't decide the wrapper folder. They never become entries.
         const shouldKeep =
           size <= MAX_ARCHIVE_FILE_BYTES &&
           !isNodeModulesPath(cleanPath) &&
-          !isSkippedGitPath(cleanPath) &&
+          (!isSkippedGitPath(cleanPath) || (isMacMetaCandidate && size <= MAX_MAC_METADATA_BODY_BYTES)) &&
           (wantedRawPaths === null || wantedRawPaths.has(cleanPath))
 
         if (shouldKeep && retainedBytes - prevCachedSize + size <= MAX_ARCHIVE_RETAINED_BYTES) {

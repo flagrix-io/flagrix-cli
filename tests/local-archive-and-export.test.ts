@@ -875,6 +875,33 @@ describe("wrapper folder next to macOS metadata", () => {
     }
   })
 
+  it("strips the folder when AppleDouble files sit under `__MACOSX/.../.git/`", async () => {
+    // A Finder zip of `outer/app/` with xattrs inside `.git`, unzipped and
+    // tarred again with `__MACOSX/` kept.
+    const dir = makeTempDir("flagrix-finder-git-")
+    const files = [
+      { name: "outer/app/package.json", data: PKG },
+      { name: "outer/app/.npm-extension.mjs", data: EXTENSION },
+      { name: "outer/app/.git/HEAD", data: Buffer.from("ref: refs/heads/main\n") },
+      { name: "outer/app/.git/config", data: Buffer.from("[core]\n\tbare = false\n") },
+      { name: "outer/app/.git/objects/ab/cdef", data: Buffer.from("x") },
+      { name: "__MACOSX/outer/app/.git/objects/ab/._cdef", data: APPLE_DOUBLE },
+    ]
+    const zip = join(dir, "finder.zip")
+    writeFileSync(zip, buildZip(files))
+    const tgz = join(dir, "finder.tgz")
+    writeFileSync(tgz, buildTarGz(files))
+    for (const target of [zip, tgz]) {
+      logs = []
+      expect(await runScan(target, { format: "json" })).toBe(EXIT.HIGH)
+      expect(
+        JSON.parse(logs.join("\n")).findings.some(
+          (f: { pattern?: string }) => f.pattern === "NPM_EXTENSION_CAPABILITY"
+        )
+      ).toBe(true)
+    }
+  })
+
   it("still finds a bare repo whose empty `objects/` and `refs/` sit under `__MACOSX/`", async () => {
     // Git treats `__MACOSX/` as a bare repo once `HEAD`, `objects/` and
     // `refs/` exist, and the empty directory entries are what create them.
@@ -1839,6 +1866,19 @@ describe("listings that stop early", () => {
     expect(tree.entries.map((e) => e.path)).toContain("package.json")
     expect(tree.listingNote).toBe("stopped listing after 20 entries")
 
+    // Exactly as many entries as the cap, all listed, is complete. One more
+    // file in a folder after the cap is not, and says so.
+    const exact = makeTempDir("flagrix-exact-cap-")
+    for (const name of ["a.txt", "b.txt", "c.txt"]) writeFileSync(join(exact, name), "x\n")
+    mkdirSync(join(exact, "zz"))
+    const exactTree = await readLocalDirectory(exact, { maxEntries: 4 })
+    expect(exactTree.treeTruncated).toBe(false)
+    expect(exactTree.listingNote).toBeUndefined()
+    writeFileSync(join(exact, "zz", "d.txt"), "x\n")
+    const overTree = await readLocalDirectory(exact, { maxEntries: 4 })
+    expect(overTree.treeTruncated).toBe(true)
+    expect(overTree.listingNote).toBe("stopped listing after 4 entries")
+
     // A file inside 64 nested folders is listed; archives accept the same path.
     const edge = makeTempDir("flagrix-edge-")
     let edgeDir = edge
@@ -1904,6 +1944,8 @@ describe("listings that stop early", () => {
     logs = []
     const start = Date.now()
     expect(await runScan(tgz, { format: "json" })).toBe(EXIT.HIGH)
+    // Wall clock, so generous for slow CI. Before the depth cap, 2,000 of
+    // these entries took about 8 s of CPU.
     expect(Date.now() - start).toBeLessThan(10_000)
     const report = JSON.parse(logs.join("\n"))
     const deepFindings = report.findings.filter((f: { pattern?: string }) => f.pattern === "ARCHIVE_PATH_TRAVERSAL")
@@ -1930,15 +1972,20 @@ describe("listings that stop early", () => {
     )
     const zip = join(dir, "dups.zip")
     writeFileSync(zip, buildZip(entries))
-    logs = []
-    expect(await runScan(zip, { format: "json" })).toBe(EXIT.HIGH)
-    const report = JSON.parse(logs.join("\n"))
-    expect(
-      report.findings.some(
-        (f: { pattern?: string; file?: string; severity?: string }) =>
-          f.pattern === "ARCHIVE_DUPLICATE_ENTRY" && f.file === "package.json" && f.severity === "critical"
-      )
-    ).toBe(true)
+    const tgz = join(dir, "dups.tgz")
+    writeFileSync(tgz, buildTarGz(entries))
+    for (const target of [zip, tgz]) {
+      logs = []
+      expect(await runScan(target, { format: "json" })).toBe(EXIT.HIGH)
+      const report = JSON.parse(logs.join("\n"))
+      const dups = report.findings.filter((f: { pattern?: string }) => f.pattern === "ARCHIVE_DUPLICATE_ENTRY")
+      expect(dups.length).toBeLessThanOrEqual(51)
+      expect(
+        dups.some(
+          (f: { file?: string; severity?: string }) => f.file === "package.json" && f.severity === "critical"
+        )
+      ).toBe(true)
+    }
   })
 })
 
