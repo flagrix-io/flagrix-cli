@@ -1171,14 +1171,53 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     }
   }
 
+  let totalDecompressedBytes = 0
+  let bombAborted = false
+  const countDecompressed = (delta: number): void => {
+    totalDecompressedBytes += delta
+    if (totalDecompressedBytes > MAX_ARCHIVE_DECOMPRESSED_BYTES) {
+      throw new Error(
+        `Archive exceeds maximum decompressed size (${Math.round(MAX_ARCHIVE_DECOMPRESSED_BYTES / (1024 * 1024))} MB)`
+      )
+    }
+  }
+
+  // Real macOS metadata doesn't decide the wrapper folder. `tar` on macOS
+  // writes an AppleDouble `._<folder>` next to the folder itself, which would
+  // otherwise count as a second top-level entry. Each entry is checked once,
+  // by its bytes, and remembered as an entry, not a path: another entry with
+  // the same name still counts.
+  const genuineMetadata = new Set<ZipCentralEntry>()
+  for (const item of parsedEntries) {
+    if (bombAborted) break
+    if (item.isSymlink || !isMacOsMetadataName(item.path) || item.uncompressedSize > 64 * 1024) continue
+    const probe = await readZipEntryBytes(buf, item, 64 * 1024, countDecompressed)
+    if (probe instanceof Uint8Array) {
+      if (isGenuineMacOsMetadata(item.path, probe)) genuineMetadata.add(item)
+    } else if (probe.error === "bomb") {
+      bombAborted = true
+      pushArchiveFinding(
+        extraFindings,
+        "ARCHIVE_DECOMPRESSION_BOMB",
+        probe.message ?? `ZIP entry "${item.path}" exceeded declared or maximum decompressed size (possible decompression bomb).`,
+        item.path
+      )
+    } else if (probe.error === "lfh-mismatch") {
+      pushArchiveFinding(
+        extraFindings,
+        "ARCHIVE_HEADER_MISMATCH",
+        probe.message ?? `ZIP local file header mismatch on "${item.path}".`,
+        item.path
+      )
+    }
+  }
   const wrapper = commonWrapperPrefix([
-    ...parsedEntries.map((e) => e.path),
+    ...parsedEntries.filter((e) => !genuineMetadata.has(e)).map((e) => e.path),
     ...bareDirCandidates,
   ])
   const byPath = new Map<string, ZipCentralEntry>()
   const relByCanonical = new Map<string, string>()
   const orderedPaths: string[] = []
-  let totalDecompressedBytes = 0
 
   for (const item of parsedEntries) {
     const relPath = wrapper && item.path.startsWith(wrapper) ? item.path.slice(wrapper.length) : item.path
@@ -1196,16 +1235,10 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
       continue
     }
 
-    // Only ignore macOS metadata (`._*`, `__MACOSX/**`, `.DS_Store`) when the
-    // bytes carry genuine AppleDouble (`0x00051607`) or `.DS_Store` (`Bud1`) magic.
-    if (isMacOsMetadataName(item.path) || isMacOsMetadataName(relPath)) {
-      if (item.uncompressedSize <= 64 * 1024) {
-        const probe = await readZipEntryBytes(buf, item, 64 * 1024, () => {})
-        if (probe instanceof Uint8Array && isGenuineMacOsMetadata(item.path, probe)) {
-          continue
-        }
-      }
-    }
+    // Only ignore macOS metadata (`._*`, `__MACOSX/**`, `.DS_Store`) whose bytes
+    // carried genuine AppleDouble (`0x00051607`) or `.DS_Store` (`Bud1`) magic
+    // when it was checked above.
+    if (genuineMetadata.has(item)) continue
 
     if (isNodeModulesPath(relPath) || isSkippedGitPath(relPath)) continue
 
@@ -1260,8 +1293,6 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     }
   }
 
-  let bombAborted = false
-
   const reader: FileTreeReader = async (entry) => {
     if (bombAborted) return { state: "failed" }
     const item = byPath.get(entry.path)
@@ -1269,14 +1300,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     if (item.uncompressedSize > MAX_ARCHIVE_FILE_BYTES) {
       return { state: "failed" }
     }
-    const res = await readZipEntryBytes(buf, item, MAX_ARCHIVE_FILE_BYTES, (delta) => {
-      totalDecompressedBytes += delta
-      if (totalDecompressedBytes > MAX_ARCHIVE_DECOMPRESSED_BYTES) {
-        throw new Error(
-          `Archive exceeds maximum decompressed size (${Math.round(MAX_ARCHIVE_DECOMPRESSED_BYTES / (1024 * 1024))} MB)`
-        )
-      }
-    })
+    const res = await readZipEntryBytes(buf, item, MAX_ARCHIVE_FILE_BYTES, countDecompressed)
     if (res instanceof Uint8Array) return res
     if (res.error === "bomb") {
       bombAborted = true
@@ -1813,6 +1837,12 @@ function streamTarGzPass(
           }
         } else {
           if (shouldKeep) cacheComplete = false
+          // A later entry with the same path replaces the earlier one on
+          // extraction, so an earlier cached body must not stand in for it.
+          if (cachedBodies.has(cleanPath)) {
+            retainedBytes = Math.max(0, retainedBytes - prevCachedSize)
+            cachedBodies.delete(cleanPath)
+          }
           active = { keep: null, remaining: size, padding, metaKind: null }
         }
       }
@@ -1911,8 +1941,14 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
     }
   }
 
+  // Real macOS metadata doesn't decide the wrapper folder (see the ZIP reader).
+  const isGenuineMetadata = (e: { path: string; isMacMetaCandidate: boolean }): boolean => {
+    if (!e.isMacMetaCandidate) return false
+    const body = pass1.cachedBodies.get(e.path)
+    return body !== undefined && isGenuineMacOsMetadata(e.path, body)
+  }
   const wrapper = commonWrapperPrefix([
-    ...pass1.rawEntries.map((e) => e.path),
+    ...pass1.rawEntries.filter((e) => !isGenuineMetadata(e)).map((e) => e.path),
     ...pass1.rawLinks.map((l) => l.path),
     ...pass1.rawDirs,
   ])
