@@ -60,16 +60,71 @@ if [ -n "$ref" ]; then
   target="$url (branch $ref)"
 fi
 
-if npx -y flagrix "${args[@]}" > /dev/null 2>&1; then
+code=0
+scan_json="$(npx -y flagrix "${args[@]}" 2>/dev/null)" || code=$?
+if [ "$code" -eq 0 ]; then
   exit 0 # low risk
-else
-  code=$?
-  rerun="npx flagrix scan $url${ref:+ --ref $ref}"
-  case "$code" in
-    2) echo "Flagrix: MEDIUM risk — review https://github.com/flagrix-io/flagrix-cli#exit-codes before cloning $target" >&2 ;;
-    3) echo "Flagrix: HIGH risk — do NOT clone $target (malicious patterns detected). Run: $rerun" >&2 ;;
-    4) echo "Flagrix: scan of $target was incomplete — not enough was read to give a verdict (usually GitHub's 60 req/h limit; set GITHUB_TOKEN). Run: $rerun" >&2 ;;
-    *) echo "Flagrix: scan of $target failed (exit $code) — blocking out of caution. Run: $rerun" >&2 ;;
-  esac
-  exit 2 # exit 2 = block the tool call in Claude Code
 fi
+
+rerun="npx flagrix scan $url${ref:+ --ref $ref}"
+case "$code" in
+  2) echo "Flagrix: MEDIUM risk — review https://github.com/flagrix-io/flagrix-cli#exit-codes before cloning $target" >&2 ;;
+  3) echo "Flagrix: HIGH risk — do NOT clone $target (malicious patterns detected). Run: $rerun" >&2 ;;
+  4) echo "Flagrix: scan of $target was incomplete — not enough was read to give a verdict (usually GitHub's 60 req/h limit; set GITHUB_TOKEN). Run: $rerun" >&2 ;;
+  *) echo "Flagrix: scan of $target failed (exit $code) — blocking out of caution. Run: $rerun" >&2 ;;
+esac
+
+if { [ "$code" -eq 2 ] || [ "$code" -eq 3 ] || [ "$code" -eq 4 ]; } && [ -n "$scan_json" ]; then
+  node -e '
+    const clean = (s, max = 120) => {
+      const stripped = String(s ?? "")
+        .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+      return stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped
+    }
+    let input = ""
+    process.stdin.on("data", (d) => (input += d))
+    process.stdin.on("end", () => {
+      try {
+        const start = input.indexOf("{")
+        const report = JSON.parse(start > 0 ? input.slice(start) : input)
+        if (!report || typeof report !== "object") return
+        const sevRank = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
+        const confRank = { high: 0, medium: 1, low: 2 }
+        const lines = []
+        const floorReason = clean(report.executedConfigFloor?.reason, 240)
+        if (floorReason) {
+          lines.push("  " + floorReason)
+        }
+        const findings = Array.isArray(report.findings) ? [...report.findings] : []
+        findings.sort((a, b) =>
+          (sevRank[a?.severity] ?? 9) - (sevRank[b?.severity] ?? 9) ||
+          (confRank[a?.confidence ?? "high"] ?? 9) - (confRank[b?.confidence ?? "high"] ?? 9)
+        )
+        for (const f of findings.slice(0, 3)) {
+          const sev = clean(f?.severity || "info", 16).toUpperCase()
+          const rawFile = f?.file || (Array.isArray(f?.files) ? f.files[0] : "")
+          const file = clean(rawFile, 120)
+          const rawLine = (Array.isArray(f?.evidence) ? f.evidence[0]?.line : undefined) ?? f?.line
+          const lineNum = Number(rawLine)
+          const line = Number.isInteger(lineNum) && lineNum > 0 ? ":" + lineNum : ""
+          const loc = file ? ` (${JSON.stringify(file)}${line})` : ""
+          const desc = clean(f?.description, 120)
+          lines.push(`  - [${sev}] ${desc}${loc}`)
+        }
+        if (findings.length > 3) {
+          const extra = findings.length - 3
+          lines.push(`  ... and ${extra} more finding${extra === 1 ? "" : "s"}`)
+        }
+        const rulesVersion = clean(report.rulesVersion, 40)
+        if (rulesVersion) {
+          lines.push(`  Detection rules v${rulesVersion}`)
+        }
+        if (lines.length > 0) process.stderr.write(lines.join("\n") + "\n")
+      } catch {}
+    })
+  ' <<< "$scan_json" || true
+fi
+
+exit 2 # exit 2 = block the tool call in Claude Code

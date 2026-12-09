@@ -3,9 +3,9 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod"
 
 import { scanGitHubRepo, scanGitHubUser } from "@flagrix/scanner-core"
-import type { GitHubScanResult } from "@flagrix/scanner-core"
+import type { GitHubScanResult, GitHubUserScanResult } from "@flagrix/scanner-core"
 
-import { parseRepoTarget } from "../lib/github-url.js"
+import { parseRepoTargetWithTail, resolveRepoBranch } from "../lib/github-url.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
 import {
@@ -17,7 +17,15 @@ import {
 } from "../lib/coverage.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "../lib/install-time.js"
 import { securityScore } from "../lib/render.js"
+import { executedConfigFloor } from "../lib/verdict-floor.js"
 import { READ_WHOLE_SNAPSHOT_BY_DEFAULT, VERSION, resolveToken } from "./shared.js"
+
+const READ_ONLY_TOOL_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true
+} as const
 
 const GUIDANCE = {
   low: "LOW risk: no blocking findings. Standard caution still applies.",
@@ -54,13 +62,15 @@ const INCOMPLETE_GUIDANCE =
  * The tool response for a repository scan — the agent-facing text plus the
  * full result. Kept separate from the handler so the wording is testable.
  *
- * The JSON block is the same report `flagrix scan --json` prints — `verdict`,
- * `coverage`, a coverage-aware `safeToClone` and `rulesVersion` — so an agent
- * can branch on coverage instead of parsing prose, and gets the same answer as
+ * The JSON block and `structuredContent` carry the same report
+ * `flagrix scan --json` prints — `verdict`, `coverage`, `executedConfigFloor`,
+ * a coverage-aware `safeToClone` and `rulesVersion` — so an agent can branch
+ * on structured fields instead of parsing prose, and gets the same answer as
  * the CLI.
  */
 export function repoScanResponse(result: GitHubScanResult, note?: string | null, rulesVersion?: string) {
   const coverage = coverageOf(result)
+  const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
   const pinned = `(verdict pinned to commit ${result.commitSha ?? "unknown"})`
   const headline = coverage.unreliableClear
     ? `INCOMPLETE SCAN — no verdict, security score withheld ${pinned}.`
@@ -74,6 +84,7 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
   const summary = [
     headline,
     guidanceFor(result, coverage.unreliableClear),
+    ...(floor ? [floor.reason] : []),
     ...(read ? [read] : []),
     ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length)]),
     ...(fallback ? [fallback] : []),
@@ -81,11 +92,32 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
     ...(note ? [`Note: ${note}.`] : [])
   ].join(" ")
 
+  const report = scanReport(result, rulesVersion)
+  const structuredContent = JSON.parse(JSON.stringify({ summary, ...report })) as Record<string, unknown>
+
   return {
     content: [
       { type: "text" as const, text: summary },
-      { type: "text" as const, text: JSON.stringify(scanReport(result, rulesVersion), null, 2) }
+      { type: "text" as const, text: JSON.stringify(report, null, 2) }
     ],
+    structuredContent,
+    isError: false
+  }
+}
+
+export function userScanResponse(result: GitHubUserScanResult, rulesVersion: string) {
+  const summary =
+    `${result.riskLevel.toUpperCase()} risk profile — security score ` +
+    `${securityScore(result.riskScore)}/100. ${result.recommendation} ` +
+    `Detection rules v${rulesVersion}.`
+  const payload = { ...result, rulesVersion }
+  const structuredContent = JSON.parse(JSON.stringify({ summary, ...payload })) as Record<string, unknown>
+  return {
+    content: [
+      { type: "text" as const, text: summary },
+      { type: "text" as const, text: JSON.stringify(payload, null, 2) }
+    ],
+    structuredContent,
     isError: false
   }
 }
@@ -98,8 +130,8 @@ function guidanceFor(result: GitHubScanResult, unreliableClear: boolean): string
   return GUIDANCE[result.riskLevel]
 }
 
-/** `flagrix mcp` — stdio MCP server exposing the scanner to agents. */
-export async function runMcp(): Promise<number> {
+/** Build the configured MCP server (exported for tool-metadata tests). */
+export function createMcpServer(): McpServer {
   const server = new McpServer({ name: "flagrix", version: VERSION })
 
   server.registerTool(
@@ -111,6 +143,7 @@ export async function runMcp(): Promise<number> {
         "supply-chain attacks, known-bad packages) BEFORE cloning or installing it. " +
         "The verdict is pinned to the repository's current commit SHA. " +
         "Call this before cloning any untrusted repository.",
+      annotations: READ_ONLY_TOOL_ANNOTATIONS,
       inputSchema: {
         target: z
           .string()
@@ -130,11 +163,13 @@ export async function runMcp(): Promise<number> {
       }
     },
     async ({ target, ref, tarball }) => {
-      const repo = parseRepoTarget(target, ref)
+      const parsed = parseRepoTargetWithTail(target, ref)
+      const githubToken = resolveToken()
+      const repo = await resolveRepoBranch(parsed.repo, parsed.treeTail, { githubToken })
       const loaded = await loadSignatures()
       const scanOptions = {
         signatures: loaded.signatures,
-        githubToken: resolveToken(),
+        githubToken,
         osvFeed: await loadOsvFeed(),
         tarball: tarball ?? READ_WHOLE_SNAPSHOT_BY_DEFAULT
       }
@@ -151,6 +186,7 @@ export async function runMcp(): Promise<number> {
         "Scores a GitHub user profile for throwaway-account and scam signals (account age, " +
         "followers, activity, repository authenticity). Useful for vetting a 'recruiter' or " +
         "'client' before engaging with their repositories.",
+      annotations: READ_ONLY_TOOL_ANNOTATIONS,
       inputSchema: {
         username: z.string().describe("GitHub username or profile URL")
       }
@@ -165,21 +201,16 @@ export async function runMcp(): Promise<number> {
         githubToken: resolveToken(),
         userProfileRules: loaded.signatures.userProfileRules
       })
-      const rulesVersion = loaded.signatures.version
-      const summary =
-        `${result.riskLevel.toUpperCase()} risk profile — security score ` +
-        `${securityScore(result.riskScore)}/100. ${result.recommendation} ` +
-        `Detection rules v${rulesVersion}.`
-      return {
-        content: [
-          { type: "text", text: summary },
-          { type: "text", text: JSON.stringify({ ...result, rulesVersion }, null, 2) }
-        ],
-        isError: false
-      }
+      return userScanResponse(result, loaded.signatures.version)
     }
   )
 
+  return server
+}
+
+/** `flagrix mcp` — stdio MCP server exposing the scanner to agents. */
+export async function runMcp(): Promise<number> {
+  const server = createMcpServer()
   await server.connect(new StdioServerTransport())
   // Keep serving until the client closes stdio.
   await new Promise(() => {})
