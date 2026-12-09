@@ -55,6 +55,14 @@ remote's hooks or config, and GitHub's Download ZIP has no `.git/` at all. A
 zip sent over Dropbox, Google Drive or email can carry one, and so can a folder
 someone already unpacked. Scan those before you open them.
 
+Sometimes the project isn't at the top of what you scan: a `README.md` sits
+next to `proj/`, or you scan the folder you unpacked into. If the top level has
+no project files or Git metadata and exactly one immediate subfolder has its
+own `package.json` file or `.git`, Flagrix also checks that folder for npm
+extensions and follows `npm run` calls from Git hooks to its `package.json`.
+The CLI names the folder on stderr, and `scan_local_path` includes it in the
+scan summary. With two such subfolders, it doesn't guess.
+
 ## Reports (`--format`)
 
 `flagrix scan` takes `--format text|json|markdown|sarif`. `--json` still

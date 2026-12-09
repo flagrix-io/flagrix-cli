@@ -290,9 +290,12 @@ export function createMcpServer(): McpServer {
         treeTruncated: local.treeTruncated,
         source: local.source,
         extraFindings: local.extraFindings,
-        symlinks: local.symlinks
+        symlinks: local.symlinks,
+        ...(local.projectRoots.length > 0 ? { projectRoots: local.projectRoots } : {}),
       })
-      return localScanResponse(result, describeSource(loaded), loaded.signatures.version)
+      const mcpNote =
+        [local.projectRootNote, describeSource(loaded)].filter(Boolean).join("; ") || null
+      return localScanResponse(result, mcpNote, loaded.signatures.version)
     }
   )
 

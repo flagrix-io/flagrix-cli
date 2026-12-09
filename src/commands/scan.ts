@@ -66,6 +66,9 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
       if (local.disambiguationNote) {
         console.error(`flagrix: ${local.disambiguationNote}`)
       }
+      if (local.projectRootNote) {
+        console.error(`flagrix: ${local.projectRootNote}`)
+      }
       const loaded = await loadSignatures({ offline: true })
       const note = describeSource(loaded)
       if (note) console.error(`flagrix: ${note}`)
@@ -81,6 +84,7 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
         source: local.source,
         extraFindings: local.extraFindings,
         symlinks: local.symlinks,
+        ...(local.projectRoots.length > 0 ? { projectRoots: local.projectRoots } : {}),
       })
 
       console.log(
