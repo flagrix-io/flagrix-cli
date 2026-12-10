@@ -23,12 +23,15 @@ import type {
   FileTreeEntry,
   FileTreeReader,
   GitHubFinding,
+  ProjectRootIndex,
   ScanSource,
 } from "@flagrix/scanner-core"
 import {
   canonicalizePathSegment,
   canonicalizeRelPath,
+  createProjectRootIndex,
   isExecutedConfig,
+  isExecutedConfigWithIndex,
   isGitDirSegment,
   planTreeSelection,
 } from "@flagrix/scanner-core"
@@ -38,8 +41,12 @@ export const MAX_ARCHIVE_DECOMPRESSED_BYTES = 256 * 1024 * 1024
 export const MAX_ARCHIVE_ENTRIES = 50_000
 export const MAX_ARCHIVE_FILE_BYTES = 1 * 1024 * 1024
 export const MAX_ARCHIVE_RETAINED_BYTES = 32 * 1024 * 1024
+export const MAX_ARCHIVE_PATH_LENGTH = 4096
+export const MAX_ARCHIVE_SEGMENT_LENGTH = 512
 export const MAX_LOCAL_ENTRIES = 100_000
 export const MAX_LOCAL_DIR_DEPTH = 64
+const MAX_ARCHIVE_FINDINGS_PER_PATTERN = 50
+const MAX_MAC_METADATA_BODY_BYTES = 64 * 1024
 
 const ARCHIVE_EXTENSION_RE = /\.(?:zip|tar\.gz|tgz)$/i
 const ZIP_EXTENSION_RE = /\.zip$/i
@@ -110,6 +117,12 @@ export interface LocalTargetTree {
    * symlinked `core.hooksPath` / command targets without following links on disk.
    */
   symlinks: Map<string, string | null>
+  /** Subfolder paths that should also count as project roots for root-only checks. */
+  projectRoots: string[]
+  /** Note for stderr and the MCP summary naming the detected project root folder. */
+  projectRootNote?: string
+  /** Note for stderr and the MCP summary saying where a local listing stopped early. */
+  listingNote?: string
   /** Optional stderr advisory when an ambiguous slug like `owner/repo` resolved to a local path. */
   disambiguationNote?: string
 }
@@ -222,6 +235,14 @@ function isMacOsMetadataName(relPath: string): boolean {
   return base === ".DS_Store" || base.startsWith("._")
 }
 
+// Finder writes directory entries such as `__MACOSX/proj/.git/hooks/` next
+// to the real folder. They must not count as a second top-level folder when
+// picking the wrapper. They are still collected otherwise: empty `objects/`
+// and `refs/` entries are what make a bare repo, even under `__MACOSX/`.
+function isMacOsMetadataDir(cleanPath: string): boolean {
+  return cleanPath === "__MACOSX" || cleanPath.startsWith("__MACOSX/")
+}
+
 function isGenuineMacOsMetadata(relPath: string, bytes: Uint8Array): boolean {
   const norm = relPath.replace(/\\/g, "/")
   const base = norm.split("/").pop() ?? norm
@@ -239,6 +260,11 @@ function isGenuineMacOsMetadata(relPath: string, bytes: Uint8Array): boolean {
 export function sanitizeArchivePath(rawPath: string): string | null {
   if (rawPath.includes("\0")) {
     throw new Error(`Archive contains unsafe NUL byte in entry path: ${JSON.stringify(rawPath)}`)
+  }
+  if (rawPath.length > MAX_ARCHIVE_PATH_LENGTH) {
+    throw new Error(
+      `Archive contains overly long entry path (${rawPath.length} chars; max ${MAX_ARCHIVE_PATH_LENGTH}).`
+    )
   }
   let normalized = rawPath.replace(/\\/g, "/")
   if (/^[A-Za-z]:/.test(normalized)) {
@@ -260,9 +286,20 @@ export function sanitizeArchivePath(rawPath: string): string | null {
     if (seg === "..") {
       throw new Error(`Archive contains unsafe path traversal entry: "${rawPath}"`)
     }
+    if (seg.length > MAX_ARCHIVE_SEGMENT_LENGTH) {
+      throw new Error(
+        `Archive contains overly long path segment (${seg.length} chars; max ${MAX_ARCHIVE_SEGMENT_LENGTH}).`
+      )
+    }
     cleanSegments.push(seg)
   }
   if (cleanSegments.length === 0) return null
+  // Same limit as a local folder: a file inside at most 64 nested folders.
+  if (cleanSegments.length - 1 > MAX_LOCAL_DIR_DEPTH) {
+    throw new Error(
+      `Archive contains overly deep entry path (${cleanSegments.length - 1} folders; max ${MAX_LOCAL_DIR_DEPTH}).`
+    )
+  }
   return cleanSegments.join("/")
 }
 
@@ -274,9 +311,6 @@ export function sanitizeArchivePath(rawPath: string): string | null {
 function commonWrapperPrefix(paths: readonly string[]): string | null {
   let wrapper: string | null = null
   for (const p of paths) {
-    // Ignore macOS Finder's parallel `__MACOSX/` directory when checking wrapper
-    // structure (real files inside `__MACOSX/` are still checked by magic bytes).
-    if (p === "__MACOSX" || p.startsWith("__MACOSX/")) continue
     const slash = p.indexOf("/")
     if (slash === -1) return null
     const first = p.slice(0, slash)
@@ -289,7 +323,357 @@ function commonWrapperPrefix(paths: readonly string[]): string | null {
   return wrapper ? `${wrapper}/` : null
 }
 
-function touchesSensitiveGitOrConfigPath(relPath: string, strictArchive: boolean): boolean {
+// Escape C0/C1 controls, line/paragraph separators, and all Unicode format
+// characters (`\p{Cf}`, including soft hyphen, bidi overrides/isolates,
+// zero-width chars, Shorthand Format Controls, and Unicode Tags) before
+// naming an untrusted folder path in stderr or the MCP summary.
+const UNSAFE_NOTE_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\p{Cf}]/gu
+const MAX_NOTE_LABEL_CHARS = 80
+const NON_ASCII_CHARS = /[^\x20-\x7e]+/g
+
+const TOP_LEVEL_PROJECT_FILES_EXACT = new Set([
+  "package.json",
+  "package-lock.json",
+  "yarn.lock",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "bun.lock",
+  "bun.lockb",
+  "npm-shrinkwrap.json",
+  "pyproject.toml",
+  "requirements.txt",
+  "setup.py",
+  "setup.cfg",
+  "Pipfile",
+  "Pipfile.lock",
+  "poetry.lock",
+  "uv.lock",
+  "Cargo.toml",
+  "Cargo.lock",
+  "go.mod",
+  "go.sum",
+  "Gemfile",
+  "Gemfile.lock",
+  "composer.json",
+  "composer.lock",
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  "settings.gradle",
+  "settings.gradle.kts",
+  "CMakeLists.txt",
+  "Makefile",
+  "GNUmakefile",
+  "Justfile",
+  "tsconfig.json",
+  "jsconfig.json",
+  ".npmrc",
+  ".yarnrc",
+  ".yarnrc.yml",
+  ".npm-extension.mjs",
+  ".npm-extension.cjs",
+  ".envrc",
+  ".mcp.json",
+  ".devcontainer.json",
+  "Dockerfile",
+  "Containerfile",
+  "docker-compose.yml",
+  "docker-compose.yaml",
+  "compose.yml",
+  "compose.yaml",
+])
+
+const TOP_LEVEL_PROJECT_FILES_CI = new Set(
+  [...TOP_LEVEL_PROJECT_FILES_EXACT].map((name) => name.toLowerCase())
+)
+
+const TOP_LEVEL_CONTAINER_OR_PROJECT_RE =
+  /^(?:(?:[\w.-]+[-.])?(?:Dockerfile|Containerfile)(?:[-.][\w.-]+)?|(?:[\w-]+-)?compose(?:\.[\w-]+)*\.ya?ml|[^/]+\.(?:sln|csproj))$/i
+
+function isTopLevelProjectFile(name: string, caseInsensitive: boolean): boolean {
+  if (caseInsensitive) {
+    const canon = canonicalizePathSegment(name)
+    if (TOP_LEVEL_PROJECT_FILES_CI.has(canon)) return true
+    if (TOP_LEVEL_CONTAINER_OR_PROJECT_RE.test(canon)) return true
+    return isExecutedConfig(name) || isExecutedConfig(canon)
+  }
+  if (TOP_LEVEL_PROJECT_FILES_EXACT.has(name)) return true
+  if (TOP_LEVEL_CONTAINER_OR_PROJECT_RE.test(name)) return true
+  return isExecutedConfig(name)
+}
+
+export interface ProjectRootInput {
+  /** Regular file paths (post-wrapper, before dropping `.git` state files). */
+  filePaths: readonly string[]
+  /**
+   * Meaningful directory paths (post-wrapper): bare-repo `objects`/`refs`
+   * markers and non-empty `.git` subdirectories (e.g. `.git/hooks`, `proj/.git/hooks`).
+   * Standalone empty `.git/` directories are ignored.
+   */
+  dirPaths: readonly string[]
+  /** Symlink / hardlink paths (post-wrapper). */
+  linkPaths: readonly string[]
+  /**
+   * Local-mode symlinks verified to point at an in-tree regular file (without
+   * following them on disk), so `proj/package.json -> ../pkg.json` still marks `proj/`.
+   */
+  inTreeFileLinkPaths?: readonly string[]
+  /** Match top-level folders and `package.json` case-insensitively (true for archives). */
+  caseInsensitive: boolean
+}
+
+export interface DetectedProjectRoots {
+  projectRoots: string[]
+  note?: string
+}
+
+// JSON-quote the name, then write the characters JSON leaves as they are
+// (DEL, C1 controls, line separators, format characters) as `\uXXXX` too.
+// A literal backslash in the name stays `\\`, so the two can't be confused.
+function jsonQuoteSafe(raw: string, asciiOnly = false): string {
+  return JSON.stringify(raw).replace(asciiOnly ? NON_ASCII_CHARS : UNSAFE_NOTE_CHARS, (ch) => {
+    let out = ""
+    for (let i = 0; i < ch.length; i++) {
+      out += `\\u${ch.charCodeAt(i).toString(16).padStart(4, "0")}`
+    }
+    return out
+  })
+}
+
+function formatDisplayLabel(raw: string, trailingSlash = false, asciiOnly = false): string {
+  const suffix = trailingSlash ? "/" : ""
+  const full = jsonQuoteSafe(`${raw}${suffix}`, asciiOnly)
+  if (full.length <= MAX_NOTE_LABEL_CHARS) return full
+
+  // Bound the final JSON-quoted label to MAX_NOTE_LABEL_CHARS, stepping by
+  // escaped JSON tokens so truncation never splits an escape sequence.
+  const maxInner = MAX_NOTE_LABEL_CHARS - 2 - suffix.length - 1
+  const inner = jsonQuoteSafe(raw, asciiOnly).slice(1, -1)
+  let out = ""
+  let i = 0
+  while (i < inner.length) {
+    let tokenEnd = i + 1
+    if (inner[i] === "\\") {
+      tokenEnd =
+        inner[i + 1] === "u"
+          ? Math.min(inner.length, i + 6)
+          : Math.min(inner.length, i + 2)
+    } else if (inner.codePointAt(i)! > 0xffff) {
+      tokenEnd = Math.min(inner.length, i + 2)
+    }
+    const token = inner.slice(i, tokenEnd)
+    if (out.length + token.length > maxInner) break
+    out += token
+    i = tokenEnd
+  }
+  return `"${out}…${suffix}"`
+}
+
+function formatRootLabel(root: string, asciiOnly = false): string {
+  return formatDisplayLabel(root, true, asciiOnly)
+}
+
+/**
+ * Pick a single immediate project subfolder when the top level has no project
+ * files, no non-empty `.git` or `GIT~1`, and no bare repo (`HEAD` plus
+ * `objects/` or `refs/`), and exactly one subfolder has its own `package.json`
+ * (file only) or `.git`.
+ *
+ * For archives (`caseInsensitive: true`), folder names that differ only by
+ * case, NFC/NFD normalization, or Windows trailing dots/spaces (`Proj/`,
+ * `proj/`, `proj./`) count as one candidate.
+ */
+export function detectProjectRoots(input: ProjectRootInput): DetectedProjectRoots {
+  let hasTopHeadFile = false
+  let hasTopGitStore = false
+  const inTreeFileLinks = new Set(input.inTreeFileLinkPaths ?? [])
+
+  const findSubfolderNpmExtension = (): string | null => {
+    for (const list of [input.filePaths, input.linkPaths]) {
+      for (const p of list) {
+        const segs = p.split("/")
+        if (segs.length !== 2) continue
+        const leaf = input.caseInsensitive ? canonicalizePathSegment(segs[1]!) : segs[1]!
+        if (/^\.npm-extension\.[mc]js$/.test(leaf)) return p
+      }
+    }
+    return null
+  }
+  const skippedResult = (): DetectedProjectRoots => {
+    const subExt = findSubfolderNpmExtension()
+    if (!subExt) return { projectRoots: [] }
+    const folder = subExt.slice(0, subExt.indexOf("/"))
+    return {
+      projectRoots: [],
+      note: `skipped subfolder root check (found ${formatDisplayLabel(subExt)}); scan ${formatRootLabel(folder)} directly`,
+    }
+  }
+
+  const checkTopGitBlocker = (rawPath: string, requireChild = false): boolean => {
+    const slash = rawPath.indexOf("/")
+    const first = slash === -1 ? rawPath : rawPath.slice(0, slash)
+    if (!first) return false
+    if (isGitDirSegment(first) && (!requireChild || slash !== -1)) return true
+    if (slash !== -1) {
+      const canonFirst = canonicalizePathSegment(first)
+      if (canonFirst === "objects" || canonFirst === "refs") {
+        hasTopGitStore = true
+      }
+    }
+    return false
+  }
+
+  for (const p of input.filePaths) {
+    if (checkTopGitBlocker(p)) return skippedResult()
+    if (!p.includes("/")) {
+      const isHead = input.caseInsensitive ? canonicalizePathSegment(p) === "head" : p === "HEAD"
+      if (isHead) hasTopHeadFile = true
+      if (isTopLevelProjectFile(p, input.caseInsensitive)) return skippedResult()
+    }
+  }
+  for (const p of input.dirPaths) {
+    // Only non-empty `.git` subdirectories (containing `/`) block top level;
+    // standalone empty `.git/` entries do not form a Git repository.
+    if (checkTopGitBlocker(p, true)) return skippedResult()
+    if (!p.includes("/")) {
+      const canon = canonicalizePathSegment(p)
+      if (canon === "objects" || canon === "refs") hasTopGitStore = true
+    }
+  }
+  for (const p of input.linkPaths) {
+    if (checkTopGitBlocker(p)) return skippedResult()
+    if (
+      !input.caseInsensitive &&
+      !p.includes("/") &&
+      inTreeFileLinks.has(p) &&
+      isTopLevelProjectFile(p, false)
+    ) {
+      return skippedResult()
+    }
+  }
+
+  if (hasTopHeadFile && hasTopGitStore) {
+    return skippedResult()
+  }
+
+  interface CandidateGroup {
+    spellings: Set<string>
+    markerSpellings: Set<string>
+    hasMarker: boolean
+  }
+  const groups = new Map<string, CandidateGroup>()
+  const ensureGroup = (first: string): CandidateGroup | null => {
+    if (!first || canonicalizePathSegment(first) === "node_modules") {
+      return null
+    }
+    const key = input.caseInsensitive ? canonicalizePathSegment(first) : first
+    if (!key) return null
+    let group = groups.get(key)
+    if (!group) {
+      group = { spellings: new Set(), markerSpellings: new Set(), hasMarker: false }
+      groups.set(key, group)
+    }
+    group.spellings.add(first)
+    return group
+  }
+
+  const isPkgName = (name: string) =>
+    input.caseInsensitive ? canonicalizePathSegment(name) === "package.json" : name === "package.json"
+
+  for (const p of input.filePaths) {
+    if (!p.includes("/")) continue
+    const segs = p.split("/")
+    const first = segs[0]!
+    const group = ensureGroup(first)
+    if (!group) continue
+    const second = segs[1]!
+    const isPkgJsonFile = segs.length === 2 && isPkgName(second)
+    const isGitMarker = isGitDirSegment(second)
+    if (isPkgJsonFile || isGitMarker) {
+      group.hasMarker = true
+      group.markerSpellings.add(first)
+    }
+  }
+
+  for (const p of input.dirPaths) {
+    if (!p.includes("/")) continue
+    const segs = p.split("/")
+    const first = segs[0]!
+    const group = ensureGroup(first)
+    if (!group) continue
+    const second = segs[1]!
+    // Require a child inside `<folder>/.git/...` so an empty `.git/` directory
+    // doesn't mark a folder as a Git repository.
+    if (segs.length >= 3 && isGitDirSegment(second)) {
+      group.hasMarker = true
+      group.markerSpellings.add(first)
+    }
+  }
+
+  for (const p of input.linkPaths) {
+    if (!p.includes("/")) continue
+    const segs = p.split("/")
+    const first = segs[0]!
+    const group = ensureGroup(first)
+    if (!group) continue
+    const second = segs[1]!
+    const isLocalPkgLink =
+      !input.caseInsensitive && segs.length === 2 && isPkgName(second) && inTreeFileLinks.has(p)
+    const isGitLinkMarker = isGitDirSegment(second)
+    if (isLocalPkgLink || isGitLinkMarker) {
+      group.hasMarker = true
+      group.markerSpellings.add(first)
+    }
+  }
+
+  const candidates = [...groups.values()].filter((g) => g.hasMarker)
+  if (candidates.length !== 1) return skippedResult()
+
+  const winner = candidates[0]!
+  const markerFirst = [...winner.markerSpellings].sort()
+  const rest = [...winner.spellings].filter((s) => !winner.markerSpellings.has(s)).sort()
+  const allSpellings = [...markerFirst, ...rest]
+  const primaryRoot = allSpellings[0]!
+  const altSpellings = allSpellings.slice(1)
+  const primary = formatRootLabel(primaryRoot)
+  let note: string
+  if (altSpellings.length === 0) {
+    note = `also scanning ${primary} as the project root`
+  } else {
+    // `café/` in NFC and NFD look the same on screen, so write a spelling
+    // that only differs by Unicode normalization with its code points shown.
+    const nfcCount = new Map<string, number>()
+    for (const s of allSpellings) {
+      const key = s.normalize("NFC")
+      nfcCount.set(key, (nfcCount.get(key) ?? 0) + 1)
+    }
+    const shown = altSpellings
+      .slice(0, 2)
+      .map((s) => formatRootLabel(s, nfcCount.get(s.normalize("NFC"))! > 1))
+    const extra = altSpellings.length > 2 ? `, +${altSpellings.length - 2} more` : ""
+    note = `also scanning ${primary} (also ${shown.join(", ")}${extra}) as the project root`
+  }
+
+  return { projectRoots: [primaryRoot], note }
+}
+
+const EMPTY_LOCAL_ROOT_INDEX = createProjectRootIndex([], { preserveExactPaths: true })
+const EMPTY_ARCHIVE_ROOT_INDEX = createProjectRootIndex([], { caseInsensitiveRoots: true })
+
+function isRootNpmExtension(relPath: string, rootIndex: ProjectRootIndex): boolean {
+  const segs = relPath.split("/")
+  if (segs.length === 1) return /^\.npm-extension\.[mc]js$/i.test(segs[0]!)
+  if (segs.length === 2 && /^\.npm-extension\.[mc]js$/i.test(segs[1]!)) {
+    return rootIndex.roots.includes(segs[0]!)
+  }
+  return false
+}
+
+function touchesSensitiveGitOrConfigPath(
+  relPath: string,
+  strictArchive: boolean,
+  rootIndex: ProjectRootIndex = strictArchive ? EMPTY_ARCHIVE_ROOT_INDEX : EMPTY_LOCAL_ROOT_INDEX
+): boolean {
   const segs = relPath.replace(/\\/g, "/").split("/").map(canonicalizePathSegment)
   if (segs.some((seg) => isGitDirSegment(seg) || seg === ".githooks" || seg === ".husky")) {
     return true
@@ -311,9 +695,49 @@ function touchesSensitiveGitOrConfigPath(relPath: string, strictArchive: boolean
     ) {
       return true
     }
-    return isExecutedConfig(relPath)
+    return isExecutedConfigWithIndex(relPath, rootIndex)
   }
-  return false
+  return isRootNpmExtension(relPath, rootIndex)
+}
+
+function resolveLinkTargetInTree(
+  linkPath: string,
+  linkTarget: string | null,
+  linkKind: "symlink" | "hardlink",
+  preserveExactTarget = false
+): { escapesRoot: boolean; resolvedInTree: string | null; rawTarget: string } {
+  const rawTarget = preserveExactTarget ? (linkTarget ?? "") : (linkTarget?.trim() ?? "")
+  if (!rawTarget) return { escapesRoot: false, resolvedInTree: null, rawTarget }
+  const normTarget =
+    preserveExactTarget && process.platform !== "win32"
+      ? rawTarget
+      : rawTarget.replace(/\\/g, "/")
+  if (normTarget.startsWith("/") || normTarget.startsWith("~") || /^[A-Za-z]:/.test(normTarget)) {
+    return { escapesRoot: true, resolvedInTree: null, rawTarget }
+  }
+  const baseSegs =
+    linkKind === "hardlink"
+      ? []
+      : linkPath.includes("/")
+        ? linkPath.slice(0, linkPath.lastIndexOf("/")).split("/").filter(Boolean)
+        : []
+  const resolved = [...baseSegs]
+  for (const seg of normTarget.split("/")) {
+    if (!seg || seg === ".") continue
+    if (seg === "..") {
+      if (resolved.length === 0) {
+        return { escapesRoot: true, resolvedInTree: null, rawTarget }
+      }
+      resolved.pop()
+    } else {
+      resolved.push(seg)
+    }
+  }
+  return {
+    escapesRoot: false,
+    resolvedInTree: resolved.length > 0 ? resolved.join("/") : null,
+    rawTarget,
+  }
 }
 
 /**
@@ -328,46 +752,24 @@ function inspectLinkEntry(
   linkKind: "symlink" | "hardlink",
   sourceContext: "archive" | "local",
   extraFindings: GitHubFinding[],
-  symlinks?: Map<string, string | null>
+  symlinks?: Map<string, string | null>,
+  rootIndex?: ProjectRootIndex
 ): void {
   const strictArchive = sourceContext === "archive"
-  const pathSensitive = touchesSensitiveGitOrConfigPath(linkPath, strictArchive)
+  const effectiveIndex =
+    rootIndex ?? (strictArchive ? EMPTY_ARCHIVE_ROOT_INDEX : EMPTY_LOCAL_ROOT_INDEX)
+  const pathSensitive = touchesSensitiveGitOrConfigPath(linkPath, strictArchive, effectiveIndex)
 
-  let escapesRoot = false
-  let targetSensitive = false
-  let resolvedInTree: string | null = null
-  const rawTarget = linkTarget?.trim() ?? ""
-
-  if (rawTarget) {
-    const normTarget = rawTarget.replace(/\\/g, "/")
-    if (normTarget.startsWith("/") || normTarget.startsWith("~") || /^[A-Za-z]:/.test(normTarget)) {
-      escapesRoot = true
-    } else {
-      const baseSegs =
-        linkKind === "hardlink"
-          ? []
-          : linkPath.includes("/")
-            ? linkPath.slice(0, linkPath.lastIndexOf("/")).split("/").filter(Boolean)
-            : []
-      const resolved = [...baseSegs]
-      for (const seg of normTarget.split("/")) {
-        if (!seg || seg === ".") continue
-        if (seg === "..") {
-          if (resolved.length === 0) {
-            escapesRoot = true
-            break
-          }
-          resolved.pop()
-        } else {
-          resolved.push(seg)
-        }
-      }
-      if (!escapesRoot && resolved.length > 0) {
-        resolvedInTree = resolved.join("/")
-        targetSensitive = touchesSensitiveGitOrConfigPath(resolvedInTree, strictArchive)
-      }
-    }
-  }
+  const { escapesRoot, resolvedInTree, rawTarget } = resolveLinkTargetInTree(
+    linkPath,
+    linkTarget,
+    linkKind,
+    !strictArchive
+  )
+  const targetSensitive =
+    !escapesRoot && resolvedInTree !== null
+      ? touchesSensitiveGitOrConfigPath(resolvedInTree, strictArchive, effectiveIndex)
+      : false
 
   if (symlinks) {
     symlinks.set(linkPath, escapesRoot ? null : resolvedInTree)
@@ -385,7 +787,10 @@ function inspectLinkEntry(
         ? `Archive contains a ${linkKind} (${linkPath}${targetDesc}) whose target points outside the archive root.`
         : `Archive contains a ${linkKind} (${linkPath}${targetDesc}) touching Git metadata or an executed configuration file, which extractors can materialize into active code or config.`,
     })
-  } else if (!strictArchive && (pathSensitive || (escapesRoot && touchesSensitiveGitOrConfigPath(rawTarget, false)))) {
+  } else if (
+    !strictArchive &&
+    (pathSensitive || (escapesRoot && touchesSensitiveGitOrConfigPath(rawTarget, false, effectiveIndex)))
+  ) {
     const targetDesc = rawTarget ? ` -> ${rawTarget}` : ""
     extraFindings.push({
       severity: "critical",
@@ -393,7 +798,7 @@ function inspectLinkEntry(
       type: "SUPPLY_CHAIN_RISK",
       pattern: "LOCAL_DANGEROUS_SYMLINK",
       file: linkPath,
-      description: `Local directory contains a symlink (${linkPath}${targetDesc}) targeting Git metadata or hooks.`,
+      description: `Local directory contains a symlink (${linkPath}${targetDesc}) targeting Git metadata, hooks, or a root npm extension.`,
     })
   }
 }
@@ -406,9 +811,18 @@ function pushArchiveFinding(
   severity: GitHubFinding["severity"] = "critical",
   confidence: GitHubFinding["confidence"] = "high"
 ): void {
-  // Deduplicate identical pattern+file findings so a flooded archive does not
-  // produce thousands of duplicate finding records.
-  if (extraFindings.some((f) => f.pattern === pattern && f.file === file)) return
+  // Deduplicate identical pattern+file findings, and keep only the first few
+  // of each pattern and severity, so a flooded archive does not produce
+  // thousands of records (or spend quadratic time comparing them). Counting
+  // per severity means a flood of high findings can't crowd out a critical one.
+  let sameKind = 0
+  for (const f of extraFindings) {
+    if (f.pattern !== pattern) continue
+    if (f.file === file) return
+    if (f.severity === severity && f.confidence === confidence) {
+      if (++sameKind >= MAX_ARCHIVE_FINDINGS_PER_PATTERN) return
+    }
+  }
   extraFindings.push({
     severity,
     confidence,
@@ -426,7 +840,12 @@ interface LocalFileIdentity {
   ino: number
 }
 
-export async function readLocalDirectory(inputPath: string): Promise<LocalTargetTree> {
+export async function readLocalDirectory(
+  inputPath: string,
+  // Lets tests hit the entry cap without creating 100,000 files.
+  limits: { maxEntries?: number } = {}
+): Promise<LocalTargetTree> {
+  const maxEntries = limits.maxEntries ?? MAX_LOCAL_ENTRIES
   const expanded = expandHomePath(inputPath)
   const resolvedRoot = await realpath(expanded)
   const rootInfo = await stat(resolvedRoot)
@@ -437,24 +856,43 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
   const entries: FileTreeEntry[] = []
   const extraFindings: GitHubFinding[] = []
   const symlinks = new Map<string, string | null>()
+  const observedLinks: Array<{ path: string; target: string | null }> = []
   const fileIdentities = new Map<string, LocalFileIdentity>()
+  const observedDirs: string[] = []
   // Map each walked relative path directly to its real on-disk absPath so
   // POSIX filenames containing literal backslashes (`src\index.js`) are read
   // verbatim without mangling `\` into `/`.
   const absPathByRel = new Map<string, string>()
+  let visitedEntries = 0
   let treeTruncated = false
+  let listingNote: string | undefined
+  // Only the first reason is named; later ones add nothing a user can act on.
+  const stopListing = (note: string): void => {
+    treeTruncated = true
+    listingNote ??= note
+  }
 
   async function walk(absDir: string, relDir: string, depth: number): Promise<void> {
     if (depth > MAX_LOCAL_DIR_DEPTH) {
-      treeTruncated = true
+      stopListing(
+        `listing skipped ${formatDisplayLabel(relDir, true)}: deeper than ${MAX_LOCAL_DIR_DEPTH} folders`
+      )
       return
     }
+    // Once the entry cap is hit, don't read the folders still waiting.
+    if (treeTruncated && visitedEntries >= maxEntries) return
     let dirEntries
     try {
       dirEntries = await readdir(absDir, { withFileTypes: true })
     } catch {
       // Don't hide unreadable directories as if the scan covered them.
-      treeTruncated = true
+      stopListing(`could not open ${relDir ? formatDisplayLabel(relDir, true) : "the top folder"} to list it`)
+      if (relDir) {
+        const relSegs = relDir.split("/")
+        if (relSegs.length <= 2 && isGitDirSegment(relSegs[relSegs.length - 1]!)) {
+          observedDirs.push(`${relDir}/_`)
+        }
+      }
       if (relDir && touchesSensitiveGitOrConfigPath(relDir, false)) {
         pushArchiveFinding(
           extraFindings,
@@ -467,22 +905,43 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
       }
       return
     }
-    // Sort deterministically so scans produce identical ordering across platforms.
-    dirEntries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    // Only a folder with entries left unlisted makes the listing incomplete.
+    if (dirEntries.length > 0 && visitedEntries >= maxEntries) {
+      stopListing(`stopped listing after ${maxEntries.toLocaleString("en-US")} entries`)
+      return
+    }
+    // Sort deterministically so scans produce identical ordering across
+    // platforms. Regular files come first, so a flood of symlinks next to
+    // them can't use up the entry cap before they are listed.
+    const rank = (d: { isFile(): boolean }) => (d.isFile() ? 0 : 1)
+    dirEntries.sort((a, b) => rank(a) - rank(b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
 
+    // Record non-empty `.git` directories (even when all children inside them
+    // are skipped Git state files like `HEAD` or `objects/`), while ignoring
+    // empty `.git/` directories that Git does not treat as repositories.
+    if (dirEntries.length > 0 && relDir) {
+      const relSegs = relDir.split("/")
+      if (relSegs.length <= 2 && isGitDirSegment(relSegs[relSegs.length - 1]!)) {
+        observedDirs.push(`${relDir}/${dirEntries[0]!.name}`)
+      }
+    }
+
+    // Files in this folder come before its subfolders, so a huge subfolder
+    // can't use up the entry cap before the files next to it are listed.
+    const subdirs: Array<{ absPath: string; relPath: string }> = []
     for (const dirent of dirEntries) {
-      if (entries.length >= MAX_LOCAL_ENTRIES) {
-        treeTruncated = true
+      if (visitedEntries >= maxEntries) {
+        stopListing(`stopped listing after ${maxEntries.toLocaleString("en-US")} entries`)
         return
       }
+      visitedEntries++
 
       const name = dirent.name
       const relPath = relDir ? `${relDir}/${name}` : name
       const absPath = join(absDir, name)
 
       // Never follow symlinks (prevents escaping the target directory and cycles),
-      // but record the resolved in-tree target so `scanFileTree` can resolve
-      // symlinked `core.hooksPath`/targets and flag dangerous links.
+      // but record the raw target so link checks run with the detected projectRoots.
       if (dirent.isSymbolicLink()) {
         let linkTarget: string | null = null
         try {
@@ -490,20 +949,23 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
         } catch {
           linkTarget = null
         }
-        inspectLinkEntry(relPath, linkTarget, "symlink", "local", extraFindings, symlinks)
+        observedLinks.push({ path: relPath, target: linkTarget })
         continue
       }
 
       if (dirent.isDirectory()) {
         const canonName = canonicalizePathSegment(name)
         if (canonName === "node_modules") continue
+        if (depth === 0 && (canonName === "objects" || canonName === "refs")) {
+          observedDirs.push(relPath)
+        }
         if (isSkippedGitPath(`${relPath}/_`)) continue
         // Preserve empty `objects`/`refs` directory markers outside `.git/` so
         // `scanFileTree` detects bare repositories even before any objects exist.
         if (canonName === "objects" || canonName === "refs") {
           entries.push({ path: relPath, type: "dir" })
         }
-        await walk(absPath, relPath, depth + 1)
+        subdirs.push({ absPath, relPath })
         continue
       }
 
@@ -521,6 +983,9 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
         absPathByRel.set(relPath, absPath)
         entries.push({ path: relPath, type: "file" })
       }
+    }
+    for (const sub of subdirs) {
+      await walk(sub.absPath, sub.relPath, depth + 1)
     }
   }
 
@@ -554,6 +1019,37 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
     }
   }
 
+  const regularFileSet = new Set(entries.filter((e) => e.type === "file").map((e) => e.path))
+  const inTreeFileLinkPaths: string[] = []
+  for (const link of observedLinks) {
+    const resolved = resolveLinkTargetInTree(link.path, link.target, "symlink", true)
+    if (!resolved.escapesRoot && resolved.resolvedInTree && regularFileSet.has(resolved.resolvedInTree)) {
+      inTreeFileLinkPaths.push(link.path)
+    }
+  }
+
+  const detected = detectProjectRoots({
+    filePaths: [...regularFileSet],
+    dirPaths: observedDirs,
+    linkPaths: observedLinks.map((l) => l.path),
+    inTreeFileLinkPaths,
+    caseInsensitive: false,
+  })
+  const localRootIndex = createProjectRootIndex(detected.projectRoots, {
+    preserveExactPaths: true,
+  })
+  for (const link of observedLinks) {
+    inspectLinkEntry(
+      link.path,
+      link.target,
+      "symlink",
+      "local",
+      extraFindings,
+      symlinks,
+      localRootIndex
+    )
+  }
+
   return {
     entries,
     readFile: reader,
@@ -561,6 +1057,9 @@ export async function readLocalDirectory(inputPath: string): Promise<LocalTarget
     treeTruncated,
     extraFindings,
     symlinks,
+    projectRoots: detected.projectRoots,
+    ...(detected.note ? { projectRootNote: detected.note } : {}),
+    ...(listingNote ? { listingNote } : {}),
     source: {
       kind: "local",
       label: inputPath.trim(),
@@ -860,6 +1359,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
       treeTruncated: true,
       extraFindings,
       symlinks,
+      projectRoots: [],
       source,
     }
   }
@@ -876,6 +1376,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
       treeTruncated: true,
       extraFindings,
       symlinks,
+      projectRoots: [],
       source,
     }
   }
@@ -885,6 +1386,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
 
   const parsedEntries: ZipCentralEntry[] = []
   const bareDirCandidates: string[] = []
+  const gitDirCandidates: string[] = []
   const allCdOffsets = new Set<number>()
   let cursor = cdOffset
   const cdEnd = cdOffset + cdSize
@@ -1084,8 +1586,14 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     // `zipfile`). Don't trust DOS directory bit `0x10` on non-slash entries.
     const isDir = rawName.endsWith("/") || rawName.endsWith("\\")
     if (isDir) {
-      const leaf = canonicalizePathSegment(cleanPath.split("/").pop() ?? cleanPath)
+      const canonSegs = cleanPath.split("/").map(canonicalizePathSegment)
+      const leaf = canonSegs[canonSegs.length - 1] ?? ""
       if (leaf === "objects" || leaf === "refs") bareDirCandidates.push(cleanPath)
+      // Record non-empty `.git` subdirectories (such as `.git/hooks/` or
+      // `proj/.git/objects/`), not standalone empty `.git/` entries.
+      if (canonSegs.length >= 2 && canonSegs.slice(0, -1).some(isGitDirSegment)) {
+        gitDirCandidates.push(cleanPath)
+      }
       continue
     }
 
@@ -1167,6 +1675,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
       treeTruncated: true,
       extraFindings,
       symlinks,
+      projectRoots: [],
       source,
     }
   }
@@ -1213,14 +1722,41 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
   }
   const wrapper = commonWrapperPrefix([
     ...parsedEntries.filter((e) => !genuineMetadata.has(e)).map((e) => e.path),
-    ...bareDirCandidates,
+    ...bareDirCandidates.filter((p) => !isMacOsMetadataDir(p)),
+    ...gitDirCandidates.filter((p) => !isMacOsMetadataDir(p)),
   ])
+  const stripWrapper = (p: string): string =>
+    wrapper && p.startsWith(wrapper) ? p.slice(wrapper.length) : p
+
+  const detectFilePaths: string[] = []
+  const detectLinkPaths: string[] = []
+  for (const item of parsedEntries) {
+    if (genuineMetadata.has(item)) continue
+    const relPath = stripWrapper(item.path)
+    if (!relPath || isNodeModulesPath(relPath)) continue
+    if (item.isSymlink) detectLinkPaths.push(relPath)
+    else detectFilePaths.push(relPath)
+  }
+  const detectDirPaths: string[] = []
+  for (const dirPath of [...bareDirCandidates, ...gitDirCandidates]) {
+    const relDir = stripWrapper(dirPath)
+    if (relDir && !isNodeModulesPath(relDir)) detectDirPaths.push(relDir)
+  }
+  const detected = detectProjectRoots({
+    filePaths: detectFilePaths,
+    dirPaths: detectDirPaths,
+    linkPaths: detectLinkPaths,
+    caseInsensitive: true,
+  })
+  const projectRoots = detected.projectRoots
+  const archiveRootIndex = createProjectRootIndex(projectRoots, { caseInsensitiveRoots: true })
+
   const byPath = new Map<string, ZipCentralEntry>()
   const relByCanonical = new Map<string, string>()
   const orderedPaths: string[] = []
 
   for (const item of parsedEntries) {
-    const relPath = wrapper && item.path.startsWith(wrapper) ? item.path.slice(wrapper.length) : item.path
+    const relPath = stripWrapper(item.path)
     if (!relPath) continue
 
     // Never silently drop symlinks: read their short target path, record it in
@@ -1231,7 +1767,15 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
         const res = await readZipEntryBytes(buf, item, 4096, () => {})
         if (res instanceof Uint8Array) target = UTF8_DECODER.decode(res)
       }
-      inspectLinkEntry(relPath, target, "symlink", "archive", extraFindings, symlinks)
+      inspectLinkEntry(
+        relPath,
+        target,
+        "symlink",
+        "archive",
+        extraFindings,
+        symlinks,
+        archiveRootIndex
+      )
       continue
     }
 
@@ -1249,7 +1793,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     if (prevRel !== undefined) {
       const exactOrSensitive =
         prevRel === relPath ||
-        touchesSensitiveGitOrConfigPath(relPath, true) ||
+        touchesSensitiveGitOrConfigPath(relPath, true, archiveRootIndex) ||
         /\.(?:[cm]?js|ts|[jt]sx|py|sh|rb|pl|ps1|bat|cmd|json)$/i.test(relPath)
       pushArchiveFinding(
         extraFindings,
@@ -1265,7 +1809,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     }
 
     if (item.method !== 0 && item.method !== 8) {
-      const onExecuted = touchesSensitiveGitOrConfigPath(relPath, true)
+      const onExecuted = touchesSensitiveGitOrConfigPath(relPath, true, archiveRootIndex)
       pushArchiveFinding(
         extraFindings,
         "ARCHIVE_UNSUPPORTED_COMPRESSION",
@@ -1328,6 +1872,8 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     treeTruncated: false,
     extraFindings,
     symlinks,
+    projectRoots,
+    ...(detected.note ? { projectRootNote: detected.note } : {}),
     source,
   }
 }
@@ -1517,6 +2063,7 @@ interface ParsedTarPass {
   rawEntries: ParsedTarEntry[]
   rawLinks: ParsedTarLink[]
   rawDirs: string[]
+  rawGitDirs: string[]
   cachedBodies: Map<string, Uint8Array>
   cacheComplete: boolean
   extraFindings: GitHubFinding[]
@@ -1532,6 +2079,7 @@ function streamTarGzPass(
     const rawEntries: ParsedTarEntry[] = []
     const rawLinks: ParsedTarLink[] = []
     const rawDirs: string[] = []
+    const rawGitDirs: string[] = []
     const cachedBodies = new Map<string, Uint8Array>()
     const extraFindings: GitHubFinding[] = []
     let cacheComplete = true
@@ -1574,7 +2122,7 @@ function streamTarGzPass(
       settled = true
       fileStream.destroy()
       gunzip.destroy()
-      resolvePromise({ rawEntries, rawLinks, rawDirs, cachedBodies, cacheComplete, extraFindings, bombTriggered })
+      resolvePromise({ rawEntries, rawLinks, rawDirs, rawGitDirs, cachedBodies, cacheComplete, extraFindings, bombTriggered })
     }
 
     const abortUnsafe = (pattern: string, msg: string) => {
@@ -1780,11 +2328,17 @@ function streamTarGzPass(
           continue
         }
 
-        // Directories ('5'): record empty bare-repo structural markers (`objects/`, `refs/`).
+        // Directories ('5'): record empty bare-repo markers (`objects/`, `refs/`)
+        // and non-empty `.git` subdirectories (such as `.git/hooks/`), ignoring
+        // standalone empty `.git/` entries.
         if (typeFlag === "5") {
           if (collectMetadata && cleanPath) {
-            const leaf = canonicalizePathSegment(cleanPath.split("/").pop() ?? cleanPath)
+            const canonSegs = cleanPath.split("/").map(canonicalizePathSegment)
+            const leaf = canonSegs[canonSegs.length - 1] ?? ""
             if (leaf === "objects" || leaf === "refs") rawDirs.push(cleanPath)
+            if (canonSegs.length >= 2 && canonSegs.slice(0, -1).some(isGitDirSegment)) {
+              rawGitDirs.push(cleanPath)
+            }
           }
           active = { keep: null, remaining: size, padding, metaKind: null }
           continue
@@ -1821,10 +2375,14 @@ function streamTarGzPass(
         rawEntries.push({ path: cleanPath, size, isMacMetaCandidate })
 
         const prevCachedSize = cachedBodies.get(cleanPath)?.byteLength ?? 0
+        // Small macOS metadata files are kept even under `.git`, only to check
+        // their first bytes, so a real AppleDouble file such as
+        // `__MACOSX/outer/app/.git/objects/ab/._cdef` doesn't stop `outer/`
+        // being stripped. They are still not scanned.
         const shouldKeep =
           size <= MAX_ARCHIVE_FILE_BYTES &&
           !isNodeModulesPath(cleanPath) &&
-          !isSkippedGitPath(cleanPath) &&
+          (!isSkippedGitPath(cleanPath) || (isMacMetaCandidate && size <= MAX_MAC_METADATA_BODY_BYTES)) &&
           (wantedRawPaths === null || wantedRawPaths.has(cleanPath))
 
         if (shouldKeep && retainedBytes - prevCachedSize + size <= MAX_ARCHIVE_RETAINED_BYTES) {
@@ -1937,6 +2495,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
       treeTruncated: true,
       extraFindings,
       symlinks,
+      projectRoots: [],
       source,
     }
   }
@@ -1950,18 +2509,54 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
   const wrapper = commonWrapperPrefix([
     ...pass1.rawEntries.filter((e) => !isGenuineMetadata(e)).map((e) => e.path),
     ...pass1.rawLinks.map((l) => l.path),
-    ...pass1.rawDirs,
+    ...pass1.rawDirs.filter((p) => !isMacOsMetadataDir(p)),
+    ...pass1.rawGitDirs.filter((p) => !isMacOsMetadataDir(p)),
   ])
+  const stripWrapper = (p: string): string =>
+    wrapper && p.startsWith(wrapper) ? p.slice(wrapper.length) : p
+
+  const detectFilePaths: string[] = []
+  for (const item of pass1.rawEntries) {
+    if (isGenuineMetadata(item)) continue
+    const relPath = stripWrapper(item.path)
+    if (relPath && !isNodeModulesPath(relPath)) detectFilePaths.push(relPath)
+  }
+  const detectDirPaths: string[] = []
+  for (const dirPath of [...pass1.rawDirs, ...pass1.rawGitDirs]) {
+    const relDir = stripWrapper(dirPath)
+    if (relDir && !isNodeModulesPath(relDir)) detectDirPaths.push(relDir)
+  }
+  const detectLinkPaths: string[] = []
+  for (const link of pass1.rawLinks) {
+    const relPath = stripWrapper(link.path)
+    if (relPath && !isNodeModulesPath(relPath)) detectLinkPaths.push(relPath)
+  }
+  const detected = detectProjectRoots({
+    filePaths: detectFilePaths,
+    dirPaths: detectDirPaths,
+    linkPaths: detectLinkPaths,
+    caseInsensitive: true,
+  })
+  const projectRoots = detected.projectRoots
+  const archiveRootIndex = createProjectRootIndex(projectRoots, { caseInsensitiveRoots: true })
 
   for (const link of pass1.rawLinks) {
-    const relPath = wrapper && link.path.startsWith(wrapper) ? link.path.slice(wrapper.length) : link.path
+    const relPath = stripWrapper(link.path)
     if (!relPath) continue
     let target = link.target
     if (link.kind === "hardlink" && wrapper) {
       const cleaned = target.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "")
       if (cleaned.startsWith(wrapper)) target = cleaned.slice(wrapper.length)
     }
-    inspectLinkEntry(relPath, target, link.kind, "archive", extraFindings, symlinks)
+    inspectLinkEntry(
+      relPath,
+      target,
+      link.kind,
+      "archive",
+      extraFindings,
+      symlinks,
+      archiveRootIndex
+    )
   }
 
   const orderedPaths: string[] = []
@@ -1971,7 +2566,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
   const bodiesByRel = new Map<string, Uint8Array>()
 
   for (const item of pass1.rawEntries) {
-    const relPath = wrapper && item.path.startsWith(wrapper) ? item.path.slice(wrapper.length) : item.path
+    const relPath = stripWrapper(item.path)
     if (!relPath) continue
 
     const cachedBody = pass1.cachedBodies.get(item.path)
@@ -1989,7 +2584,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
     if (prevRel !== undefined) {
       const exactOrSensitive =
         prevRel === relPath ||
-        touchesSensitiveGitOrConfigPath(relPath, true) ||
+        touchesSensitiveGitOrConfigPath(relPath, true, archiveRootIndex) ||
         /\.(?:[cm]?js|ts|[jt]sx|py|sh|rb|pl|ps1|bat|cmd|json)$/i.test(relPath)
       pushArchiveFinding(
         extraFindings,
@@ -2019,7 +2614,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
     type: "file",
   }))
   for (const dirPath of pass1.rawDirs) {
-    const relDir = wrapper && dirPath.startsWith(wrapper) ? dirPath.slice(wrapper.length) : dirPath
+    const relDir = stripWrapper(dirPath)
     if (relDir && !isNodeModulesPath(relDir) && !isSkippedGitPath(`${relDir}/_`)) {
       entries.push({ path: relDir, type: "dir" })
     }
@@ -2028,7 +2623,10 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
   // If pass 1 exceeded the 32 MB retention cap, fetch scanner-selected files
   // in one bounded pass.
   if (!pass1.cacheComplete) {
-    const plan = planTreeSelection(entries, "snapshot")
+    const plan = planTreeSelection(entries, "snapshot", {
+      projectRoots,
+      caseInsensitiveRoots: true,
+    })
     const missingRaw = new Set<string>()
     for (const item of [...plan.configs, ...plan.fonts, ...plan.sources, ...plan.hookNamed]) {
       if (!bodiesByRel.has(item.path)) {
@@ -2101,6 +2699,8 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
     treeTruncated: false,
     extraFindings,
     symlinks,
+    projectRoots,
+    ...(detected.note ? { projectRootNote: detected.note } : {}),
     source,
   }
 }

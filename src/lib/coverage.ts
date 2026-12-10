@@ -25,7 +25,12 @@ export interface Coverage {
   unreliableClear: boolean
   filesRead: number
   filesUnread: number
-  reason?: "rate-limit" | "fetch-errors"
+  /**
+   * `"tree-truncated"`: a local folder or archive listing stopped before the
+   * end (entry or depth cap, or a folder that couldn't be opened), so some
+   * files were never even listed.
+   */
+  reason?: "rate-limit" | "fetch-errors" | "tree-truncated"
   /**
    * Which reader produced the evidence. `"tarball"` read the whole commit in
    * one request under a byte budget; `"per-file"` spent one request per file
@@ -46,7 +51,14 @@ export function coverageOf(result: ScanResultLike): Coverage {
   const summary = result.scanSummary
   // `!== false`, not `=== true`: scanner-core < 0.6.0 has no such field, and a
   // missing field is "unknown", never "incomplete".
-  const complete = summary.complete !== false
+  const readMode = summary.readMode ?? "unknown"
+  // For a local folder or archive, a listing that stopped early leaves files
+  // nobody looked at. GitHub tree truncation is reported by the engine and
+  // keeps its own handling.
+  const listingCut =
+    summary.treeTruncated === true &&
+    (readMode === "local" || readMode === "archive" || readMode === "tree")
+  const complete = summary.complete !== false && !listingCut
   const filesUnread = (summary.skippedFiles ?? []).filter(
     (file) => file.reason === "rate-limited" || file.reason === "fetch-failed"
   ).length
@@ -56,10 +68,10 @@ export function coverageOf(result: ScanResultLike): Coverage {
     unreliableClear: !complete && result.riskLevel === "low",
     filesRead: summary.filesScanned,
     filesUnread,
-    reason: summary.incompleteReason,
+    reason: summary.incompleteReason ?? (listingCut ? "tree-truncated" : undefined),
     // Same reasoning as `complete` above: scanner-core < 0.8.0 reports no read
     // mode, and a missing field is "unknown" rather than an assumed path.
-    readMode: summary.readMode ?? "unknown",
+    readMode,
     readFallbackReason: summary.readFallbackReason
   }
 }
@@ -124,6 +136,14 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
       `60 API requests an hour and one scan can need up to 200, so the rest of ` +
       `the repository was never looked at. A token raises the limit to 5,000/hour ` +
       `(--token, or GITHUB_TOKEN / FLAGRIX_GITHUB_TOKEN). ${consequence}`
+    )
+  }
+
+  if (coverage.reason === "tree-truncated") {
+    return (
+      `Scan incomplete — the file list was cut short: ${counts}. A folder could ` +
+      `not be opened, or there were more than 100,000 entries or folders nested ` +
+      `deeper than 64, so some files were never looked at. ${consequence}`
     )
   }
 

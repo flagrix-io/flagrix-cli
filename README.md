@@ -55,6 +55,17 @@ remote's hooks or config, and GitHub's Download ZIP has no `.git/` at all. A
 zip sent over Dropbox, Google Drive or email can carry one, and so can a folder
 someone already unpacked. Scan those before you open them.
 
+Sometimes the project isn't at the top of what you scan: a `README.md` sits
+next to `proj/`, or you scan the folder you unpacked into. If the top level has
+no project files or Git metadata and exactly one immediate subfolder has its
+own `package.json` file or `.git`, Flagrix also checks that folder for npm
+extensions and follows `npm run` calls from Git hooks to its `package.json`.
+The CLI names the folder on stderr, and `scan_local_path` includes it in the
+scan summary. With two such subfolders, it doesn't guess. If it can't pick a
+folder and a subfolder has a `.npm-extension.mjs` or `.cjs`, stderr and the
+`scan_local_path` summary say that folder's root checks were skipped. Scan it
+on its own.
+
 ## Reports (`--format`)
 
 `flagrix scan` takes `--format text|json|markdown|sarif`. `--json` still
@@ -178,6 +189,13 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 }
 ```
 
+- `coverage.reason` is `"tree-truncated"` when the listing of a local folder
+  stopped early: a folder couldn't be opened, or the scan reached 100,000
+  entries or folders deeper than 64. Only `node_modules/` and Git's internal
+  folders such as `.git/objects/` are skipped, so a big `.venv/`, `target/` or
+  `.next/` counts too. The files past that point were never listed, so a low
+  result there is `"incomplete"` and exits 4. Stderr names the folder or the
+  limit. Archives flag their own limits as findings.
 - `verdict` is `"low"`, `"medium"`, `"high"`, or `"incomplete"` when a low
   result rests on files that were never read. It matches the exit code
   (0 / 2 / 3 / 4).
