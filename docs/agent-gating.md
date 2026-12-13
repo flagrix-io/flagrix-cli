@@ -23,12 +23,13 @@ If you gate on the JSON instead of the exit code, branch on `verdict`
 proceed only on `"low"`. Don't gate on `riskLevel`: it is the engine's reading
 of the files it managed to read, so a scan that ran out of GitHub budget can
 still report `"low"` there. `coverage` (`complete`, `unreliableClear`,
-`filesRead`, `filesUnread`, `reason`, `unreadExecutedFiles`) says how much was
-read and why the rest wasn't. A `reason` of `"executed-file-too-large"` means a
-Git hook, install script or other file that runs on its own was too large to
-read: a token or a second scan won't help, so send it to a person. `safeToClone` is kept for older consumers and is `false` on an
-incomplete scan, but `verdict` is the field to use. The `scan_github_repo` MCP
-tool returns the same JSON as its second content block.
+`filesRead`, `filesUnread`, `reason`, `unreadExecutedFiles`, `listingCut`)
+says how much was read and why the rest wasn't. A `reason` of
+`"executed-file-too-large"` means a Git hook, install script or other file
+that runs on its own was too large to read: a token or a second scan won't
+help, so send it to a person. `safeToClone` is kept for older consumers and is
+`false` on an incomplete scan, but `verdict` is the field to use. The
+`scan_github_repo` MCP tool returns the same JSON as its second content block.
 
 `scan-user` is unaffected: a profile scan either fetches everything it needs or
 fails with exit 1, so it never returns a partial result.
