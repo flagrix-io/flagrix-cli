@@ -42,6 +42,12 @@ export interface Coverage {
    */
   unreadExecutedFiles?: string[]
   /**
+   * True when a local folder or archive listing stopped before the end. Only
+   * present then. It is the `"tree-truncated"` reason when nothing else went
+   * wrong; with another reason it is the only sign of it.
+   */
+  listingCut?: true
+  /**
    * Which reader produced the evidence. `"tarball"` read the whole commit in
    * one request under a byte budget; `"per-file"` spent one request per file
    * under a file cap; `"local"` read a local directory; `"archive"` read a
@@ -85,6 +91,7 @@ export function coverageOf(result: ScanResultLike): Coverage {
     filesUnread,
     reason: summary.incompleteReason ?? (listingCut ? "tree-truncated" : undefined),
     ...(unreadExecutedFiles.length > 0 ? { unreadExecutedFiles: [...unreadExecutedFiles] } : {}),
+    ...(listingCut ? { listingCut: true as const } : {}),
     // Same reasoning as `complete` above: scanner-core < 0.8.0 reports no read
     // mode, and a missing field is "unknown" rather than an assumed path.
     readMode,
@@ -175,6 +182,12 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
     ? one ? "runs on its own" : "run on their own"
     : `${one ? "runs" : "run"} on install or when an editor or agent opens the repository`
 
+  // The engine's reason wins over a cut-short listing, so say it too.
+  const alsoCut =
+    coverage.listingCut && coverage.reason !== "tree-truncated"
+      ? " The file list was also cut short, so some files were never looked at."
+      : ""
+
   if (coverage.reason === "executed-file-too-large") {
     const named = unreadExecuted.length > 0 ? ` Over the 1 MB read limit: ${namedUnreadFiles(unreadExecuted)}.` : ""
     // The size limit is fixed, so unlike a failed read a second scan reads no more.
@@ -184,7 +197,7 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
     const where = isLocal ? "before opening or running this project" : "before cloning or installing"
     return (
       `Scan incomplete — ${one ? "a file that" : "files that"} ${runs} ` +
-      `${one ? "was" : "were"} too large to read: ${counts}.${named}${why} ` +
+      `${one ? "was" : "were"} too large to read: ${counts}.${named}${alsoCut}${why} ` +
       `Check ${one ? "it" : "them"} yourself ${where}. ${consequence}`
     )
   }
@@ -216,7 +229,7 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
   if (isLocal) {
     return (
       `Scan incomplete — some files could not be read: ${counts}. Because not every ` +
-      `selected file could be opened, this rests on partial evidence.${alsoExecuted} ${consequence}`
+      `selected file could be opened, this rests on partial evidence.${alsoExecuted}${alsoCut} ${consequence}`
     )
   }
 
