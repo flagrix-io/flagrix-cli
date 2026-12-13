@@ -102,6 +102,63 @@ describe("clone gate hook", () => {
     expect(r.stderr).toContain("not enough was read to give a verdict")
   })
 
+  it("on exit 4 from a rate limit, keeps the token hint", () => {
+    const report = JSON.stringify({ verdict: "incomplete", coverage: { complete: false, reason: "rate-limit" } })
+    const r = runHook("git clone https://github.com/acme/tool", 4, report)
+    expect(r.code).toBe(2)
+    expect(r.stderr).toContain("not enough was read to give a verdict (GitHub's 60 req/h limit; set GITHUB_TOKEN).")
+  })
+
+  it("on exit 4 for another reason, gives no token hint", () => {
+    const report = JSON.stringify({ verdict: "incomplete", coverage: { complete: false, reason: "fetch-errors" } })
+    const r = runHook("git clone https://github.com/acme/tool", 4, report)
+    expect(r.code).toBe(2)
+    expect(r.stderr).toContain("was incomplete — not enough was read to give a verdict. Run:")
+    expect(r.stderr).not.toContain("GITHUB_TOKEN")
+  })
+
+  it("on exit 4 from an executed file too large to read, names it and sends it to a person", () => {
+    const report = JSON.stringify({
+      verdict: "incomplete",
+      coverage: { complete: false, reason: "executed-file-too-large", unreadExecutedFiles: ["scripts/postinstall.js"] }
+    })
+    const r = runHook("git clone https://github.com/acme/tool", 4, report)
+    expect(r.code).toBe(2)
+    expect(r.stderr).toContain(
+      "a file that runs on install or clone is over the read limit, so it was never read. " +
+        "A token or a second scan won't change that: a person has to review it. " +
+        'Unread: "scripts/postinstall.js". Run: npx flagrix scan https://github.com/acme/tool'
+    )
+    expect(r.stderr).not.toContain("GITHUB_TOKEN")
+  })
+
+  it("names at most five unread executed files, cleaned, and says how many more", () => {
+    const ESC = String.fromCharCode(0x1b)
+    const CSI = String.fromCharCode(0x9b) // C1 control
+    const SHY = String.fromCharCode(0x00ad) // soft hyphen, a format character
+    const WJ = String.fromCharCode(0x2060) // word joiner, a format character
+    const files = [
+      `hooks/a${ESC}]0;pwn${String.fromCharCode(7)}`,
+      `hooks/b${CSI}2J`,
+      `hooks/c${SHY}d${WJ}e`,
+      "hooks/d",
+      "hooks/e",
+      "hooks/f",
+      "hooks/g"
+    ]
+    const report = JSON.stringify({
+      verdict: "incomplete",
+      coverage: { complete: false, reason: "executed-file-too-large", unreadExecutedFiles: files }
+    })
+    const r = runHook("git clone https://github.com/acme/tool", 4, report)
+    expect(r.code).toBe(2)
+    expect(r.stderr).toContain("files that run on install or clone are over the read limit, so they were never read.")
+    expect(r.stderr).toContain("a person has to review them.")
+    expect(r.stderr).toContain('Unread: "hooks/a ]0;pwn", "hooks/b 2J", "hooks/c d e", "hooks/d", "hooks/e" and 2 more.')
+    expect(r.stderr).not.toContain("hooks/f")
+    expect(r.stderr).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\p{Cf}]/u)
+  })
+
   it("lets non-clone commands through without scanning", () => {
     const r = runHook("git status")
     expect(r.code).toBe(0)
