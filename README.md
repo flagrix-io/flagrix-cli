@@ -162,13 +162,13 @@ contents instead, so it rarely gets here — see
 [How much gets read](#how-much-gets-read).
 
 The result says so (`scanSummary.complete: false`, with
-`scanSummary.incompleteReason` of `"rate-limit"` or `"fetch-errors"`), the
-human output withholds the verdict and the score, and the exit code is **4**
-instead of 0. In CI the exit code is the decision and nobody reads stdout, so
-a gate on `flagrix scan` stops here as it does on any non-zero code. Findings
-are the other way round: evidence found is evidence however little else was
-read, so a medium or high verdict keeps its own code and the coverage note
-reads "there may be more".
+`scanSummary.incompleteReason` of `"rate-limit"`, `"fetch-errors"` or
+`"executed-file-too-large"`), the human output withholds the verdict and the
+score, and the exit code is **4** instead of 0. In CI the exit code is the
+decision and nobody reads stdout, so a gate on `flagrix scan` stops here as it
+does on any non-zero code. Findings are the other way round: evidence found is
+evidence however little else was read, so a medium or high verdict keeps its
+own code and the coverage note reads "there may be more".
 
 In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 
@@ -196,6 +196,22 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
   `.next/` counts too. The files past that point were never listed, so a low
   result there is `"incomplete"` and exits 4. Stderr names the folder or the
   limit. Archives flag their own limits as findings.
+- `coverage.reason` is `"executed-file-too-large"` when a file that runs on
+  its own was over the 1 MB read limit: a Git hook or Git config, an install
+  script or a file it loads, or a config an editor or agent runs. A second
+  scan reads no more of it, so a low result there is `"incomplete"` and exits
+  4 until someone looks at the file. `coverage.unreadExecutedFiles` lists
+  those files (up to 500) whatever the `reason`, and the note names up to
+  five. They count in `filesUnread`.
+- `coverage.listingCut` is `true` when a folder or archive listing stopped
+  early, and absent otherwise. With `reason` `"tree-truncated"` it says the
+  same thing; under another reason it is the only sign the listing was cut,
+  and the note says so too.
+- A path over 4,096 characters, or with a folder or file name over 512, is
+  left out of a folder or archive scan and raises one critical
+  `ARCHIVE_PATH_TRAVERSAL` finding. In an archive the CLI raises it per entry;
+  in a folder the engine raises one and lists each file under
+  `scanSummary.skippedFiles` as `path-too-long`.
 - `verdict` is `"low"`, `"medium"`, `"high"`, or `"incomplete"` when a low
   result rests on files that were never read. It matches the exit code
   (0 / 2 / 3 / 4).

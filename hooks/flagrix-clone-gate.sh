@@ -66,30 +66,75 @@ if [ "$code" -eq 0 ]; then
   exit 0 # low risk
 fi
 
-rerun="npx flagrix scan $url${ref:+ --ref $ref}"
-case "$code" in
-  2) echo "Flagrix: MEDIUM risk — review https://github.com/flagrix-io/flagrix-cli#exit-codes before cloning $target" >&2 ;;
-  3) echo "Flagrix: HIGH risk — do NOT clone $target (malicious patterns detected). Run: $rerun" >&2 ;;
-  4) echo "Flagrix: scan of $target was incomplete — not enough was read to give a verdict (usually GitHub's 60 req/h limit; set GITHUB_TOKEN). Run: $rerun" >&2 ;;
-  *) echo "Flagrix: scan of $target failed (exit $code) — blocking out of caution. Run: $rerun" >&2 ;;
-esac
+# Repo-controlled text (file names, descriptions) is printed through clean():
+# C0/C1 controls and Unicode format characters (bidi overrides, zero-width
+# characters) become spaces, whitespace runs collapse, and long text is cut.
+# Same character set as src/lib/display-safe.ts; \s also covers the line and
+# paragraph separators.
+CLEAN_JS='
+  const clean = (s, max = 120) => {
+    const stripped = String(s ?? "")
+      .replace(/[\u0000-\u001f\u007f-\u009f\p{Cf}]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+    return stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped
+  }
+  const readReport = (input) => {
+    const start = input.indexOf("{")
+    const report = JSON.parse(start > 0 ? input.slice(start) : input)
+    return report && typeof report === "object" ? report : null
+  }
+'
 
-if { [ "$code" -eq 2 ] || [ "$code" -eq 3 ] || [ "$code" -eq 4 ]; } && [ -n "$scan_json" ]; then
-  node -e '
-    const clean = (s, max = 120) => {
-      const stripped = String(s ?? "")
-        .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-      return stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped
-    }
+# Why an incomplete scan (exit 4) gave no verdict, from the JSON report. A
+# file that runs on its own and is too large to read is not fixed by a token
+# or a second scan, so the hint depends on the reason.
+incomplete_why="not enough was read to give a verdict."
+if [ "$code" -eq 4 ] && [ -n "$scan_json" ]; then
+  why="$(node -e "$CLEAN_JS"'
     let input = ""
     process.stdin.on("data", (d) => (input += d))
     process.stdin.on("end", () => {
       try {
-        const start = input.indexOf("{")
-        const report = JSON.parse(start > 0 ? input.slice(start) : input)
-        if (!report || typeof report !== "object") return
+        const coverage = readReport(input)?.coverage
+        if (coverage?.reason === "rate-limit") {
+          process.stdout.write("not enough was read to give a verdict (GitHub'"'"'s 60 req/h limit; set GITHUB_TOKEN).")
+        } else if (coverage?.reason === "executed-file-too-large") {
+          const files = Array.isArray(coverage.unreadExecutedFiles) ? coverage.unreadExecutedFiles : []
+          const many = files.length > 1
+          const shown = files.slice(0, 5).map((f) => JSON.stringify(clean(f, 120)))
+          const more = files.length - shown.length
+          const named = shown.length > 0
+            ? ` Unread: ${shown.join(", ")}${more > 0 ? ` and ${files.length >= 500 ? "at least " : ""}${more} more` : ""}.`
+            : ""
+          process.stdout.write(
+            `${many ? "files that run" : "a file that runs"} on install or when an editor or agent opens the repository ` +
+            `${many ? "are" : "is"} over the read limit, so ${many ? "they were" : "it was"} never read. ` +
+            `A token or a second scan won'"'"'t change that: a person has to review ${many ? "them" : "it"}.${named}`
+          )
+        }
+      } catch {}
+    })
+  ' <<< "$scan_json" 2>/dev/null)" || true
+  if [ -n "$why" ]; then incomplete_why="$why"; fi
+fi
+
+rerun="npx flagrix scan $url${ref:+ --ref $ref}"
+case "$code" in
+  2) echo "Flagrix: MEDIUM risk — review https://github.com/flagrix-io/flagrix-cli#exit-codes before cloning $target" >&2 ;;
+  3) echo "Flagrix: HIGH risk — do NOT clone $target (malicious patterns detected). Run: $rerun" >&2 ;;
+  4) echo "Flagrix: scan of $target was incomplete — $incomplete_why Run: $rerun" >&2 ;;
+  *) echo "Flagrix: scan of $target failed (exit $code) — blocking out of caution. Run: $rerun" >&2 ;;
+esac
+
+if { [ "$code" -eq 2 ] || [ "$code" -eq 3 ] || [ "$code" -eq 4 ]; } && [ -n "$scan_json" ]; then
+  node -e "$CLEAN_JS"'
+    let input = ""
+    process.stdin.on("data", (d) => (input += d))
+    process.stdin.on("end", () => {
+      try {
+        const report = readReport(input)
+        if (!report) return
         const sevRank = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
         const confRank = { high: 0, medium: 1, low: 2 }
         const lines = []

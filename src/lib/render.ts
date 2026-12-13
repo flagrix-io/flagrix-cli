@@ -8,6 +8,7 @@ import {
   readModeLabel,
   type ScanResultLike,
 } from "./coverage.js"
+import { displayPath, displayText } from "./display-safe.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "./install-time.js"
 import { executedConfigFloor } from "./verdict-floor.js"
 
@@ -84,7 +85,7 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
   const installTime = verdictIsInstallTime(result)
   const verdict = verdictActionText(result)
   const coverage = coverageOf(result)
-  const slug = targetTitle(result)
+  const slug = displayPath(targetTitle(result))
   const sha = result.commitSha?.slice(0, 7)
   const kindSuffix = isLocal
     ? result.source.kind === "archive"
@@ -109,7 +110,7 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
       `  ${v.color(bold(`${v.label} — ${verdict}`))}  ${dim(`security score ${securityScore(result.riskScore)}/100`)}`
     )
     const floor = executedConfigFloor(result)
-    if (floor) for (const line of wrapNote(floor.reason, "  ")) lines.push(dim(line))
+    if (floor) for (const line of wrapNote(displayText(floor.reason), "  ")) lines.push(dim(line))
     if (installTime) for (const line of wrapNote(INSTALL_TIME_NOTE, "  ")) lines.push(dim(line))
   }
   const readMode = readModeLabel(coverage)
@@ -127,19 +128,22 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
 
   if (!coverage.complete) {
     lines.push("")
-    for (const line of wrapNote(describeCoverage(coverage, result.findings.length), "  ")) lines.push(yellow(line))
+    const note = displayText(describeCoverage(coverage, result.findings.length))
+    for (const line of wrapNote(note, "  ")) lines.push(yellow(line))
   }
 
+  // File names, snippets and descriptions that quote them come from the
+  // scanned target, so a crafted name could otherwise drive the terminal.
   for (const f of result.findings) {
     lines.push("")
-    lines.push(`  ${bold(f.severity.toUpperCase())} ${f.description}`)
+    lines.push(`  ${bold(f.severity.toUpperCase())} ${displayText(f.description.trim())}`)
     const file = f.file || f.files?.[0]
     if (file) {
       const anchor = f.evidence?.[0] ? `:${f.evidence[0].line}` : f.line ? `:${f.line}` : ""
-      lines.push(dim(`    ${file}${anchor}`))
+      lines.push(dim(`    ${displayPath(file)}${anchor}`))
     }
     for (const e of f.evidence ?? []) {
-      lines.push(dim(`      ${String(e.line).padStart(4)}  ${e.code}`))
+      lines.push(dim(`      ${String(e.line).padStart(4)}  ${displayText(e.code, true)}`))
     }
   }
 
@@ -158,7 +162,7 @@ export function renderUserResult(result: GitHubUserScanResult, rulesVersion?: st
   const lines: string[] = []
 
   lines.push("")
-  lines.push(`  ${bold(result.username)}  ${dim(result.profileUrl)}`)
+  lines.push(`  ${bold(displayText(result.username))}  ${dim(displayText(result.profileUrl))}`)
   lines.push(
     `  ${v.color(bold(v.label))}  ${dim(`security score ${securityScore(result.riskScore)}/100`)}`
   )
@@ -168,13 +172,13 @@ export function renderUserResult(result: GitHubUserScanResult, rulesVersion?: st
     )
   )
   for (const f of result.riskFactors) {
-    lines.push(`  ${bold("RISK")}  ${f.description} ${dim(`(+${Math.round(f.weight * 100)}%)`)}`)
+    lines.push(`  ${bold("RISK")}  ${displayText(f.description)} ${dim(`(+${Math.round(f.weight * 100)}%)`)}`)
   }
   for (const t of result.trustSignals) {
-    lines.push(`  ${bold("TRUST")} ${t.description} ${dim(`(${Math.round(t.weight * 100)}%)`)}`)
+    lines.push(`  ${bold("TRUST")} ${displayText(t.description)} ${dim(`(${Math.round(t.weight * 100)}%)`)}`)
   }
   lines.push("")
-  lines.push(`  ${result.recommendation}`)
+  lines.push(`  ${displayText(result.recommendation)}`)
   lines.push(...rulesLine(rulesVersion))
   lines.push("")
   return lines.join("\n")
