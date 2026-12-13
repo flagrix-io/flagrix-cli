@@ -90,17 +90,24 @@ const LOCAL_INCOMPLETE_GUIDANCE =
  * When the gap is a file that runs on its own and was too large to read, a
  * token or a second scan reads no more of it: only a person can.
  */
-const EXECUTED_UNREAD_GUIDANCE =
-  "NO VERDICT: a file that runs on install or when the repository is opened " +
-  "was too large to read, so this is NOT a clean result. Scanning again will " +
-  "not change that. Do NOT clone, install, or execute this code until a human " +
-  "has reviewed the files the coverage note names."
-
-const LOCAL_EXECUTED_UNREAD_GUIDANCE =
-  "NO VERDICT: a file that runs on its own (a Git hook, an install script, or " +
-  "a config an editor or agent runs) was too large to read, so this is NOT a " +
-  "clean result. Do NOT open, install, or execute this code until a human has " +
-  "reviewed the files the coverage note names."
+function executedUnreadGuidance(coverage: Coverage, local: boolean): string {
+  const count = coverage.unreadExecutedFiles?.length ?? 0
+  const many = count > 1
+  // The engine lists at most 500, so a full list may be short of the total.
+  const subject = !many ? "a file that runs" : `${count >= 500 ? "at least " : ""}${count} files that run`
+  const what = local
+    ? ` on ${many ? "their" : "its"} own (a Git hook, an install script, or a config an editor or agent runs)`
+    : " on install or when the repository is opened"
+  const review = many ? "the files the coverage note names" : "the file the coverage note names"
+  return (
+    `NO VERDICT: ${subject}${what} ` +
+    `${many ? "were" : "was"} too large to read, so this is NOT a clean result. ` +
+    (local
+      ? `Do NOT open, install, or execute this code until a human has reviewed ${review}.`
+      : `Scanning again will not change that. Do NOT clone, install, or execute ` +
+        `this code until a human has reviewed ${review}.`)
+  )
+}
 
 /**
  * The tool response for a repository scan — the agent-facing text plus the
@@ -209,7 +216,9 @@ export function userScanResponse(result: GitHubUserScanResult, rulesVersion: str
 
 function guidanceFor(result: GitHubScanResult, coverage: Coverage): string {
   if (coverage.unreliableClear) {
-    return coverage.reason === "executed-file-too-large" ? EXECUTED_UNREAD_GUIDANCE : INCOMPLETE_GUIDANCE
+    return coverage.reason === "executed-file-too-large"
+      ? executedUnreadGuidance(coverage, false)
+      : INCOMPLETE_GUIDANCE
   }
   if (result.riskLevel !== "low" && verdictIsInstallTime(result)) {
     return `${INSTALL_GUIDANCE[result.riskLevel]} ${INSTALL_TIME_NOTE}`
@@ -220,7 +229,7 @@ function guidanceFor(result: GitHubScanResult, coverage: Coverage): string {
 function localGuidanceFor(result: FileTreeScanResult, coverage: Coverage): string {
   if (coverage.unreliableClear) {
     return coverage.reason === "executed-file-too-large"
-      ? LOCAL_EXECUTED_UNREAD_GUIDANCE
+      ? executedUnreadGuidance(coverage, true)
       : LOCAL_INCOMPLETE_GUIDANCE
   }
   if (result.riskLevel !== "low" && verdictIsInstallTime(result)) {

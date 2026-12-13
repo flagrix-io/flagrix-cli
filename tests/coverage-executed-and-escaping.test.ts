@@ -257,6 +257,49 @@ describe("a file that runs on its own and is too large to read", () => {
     expect(text).toContain('Also too large to read, though it runs on install or when an editor or agent opens the repository: "setup.js".')
   })
 
+  it("says the file list was also cut short when it was", () => {
+    const cut = {
+      ...treeResult([]),
+      scanSummary: {
+        ...treeResult([]).scanSummary,
+        readMode: "local",
+        treeTruncated: true,
+        complete: false,
+        incompleteReason: "executed-file-too-large",
+        unreadExecutedFiles: [".git/hooks/post-checkout"],
+      },
+    } as unknown as FileTreeScanResult
+    const coverage = coverageOf(cut)
+    expect(coverage.reason).toBe("executed-file-too-large")
+    expect(coverage.listingCut).toBe(true)
+    const text = describeCoverage(coverage, 0)
+    expect(text).toContain('Over the 1 MB read limit: ".git/hooks/post-checkout".')
+    expect(text).toContain("The file list was also cut short, so some files were never looked at.")
+
+    // Not said twice when the cut is the reason, nor when there was no cut.
+    const truncatedOnly = describeCoverage(executedCoverage({ reason: "tree-truncated", listingCut: true, unreadExecutedFiles: undefined }), 0)
+    expect(truncatedOnly).toContain("the file list was cut short")
+    expect(truncatedOnly).not.toContain("also cut short")
+    expect(describeCoverage(executedCoverage(), 0)).not.toContain("cut short")
+    expect(coverageOf(githubResult()).listingCut).toBeUndefined()
+  })
+
+  it("counts the files in the MCP guidance", () => {
+    const many = githubResult({
+      scanSummary: {
+        ...githubResult().scanSummary,
+        unreadExecutedFiles: ["a.js", "b.js", "c.js"],
+      },
+    })
+    const text = repoScanResponse(many, null, "x").content[0]!.text
+    expect(text).toContain("NO VERDICT: 3 files that run on install or when the repository is opened were too large to read")
+    expect(text).toContain("reviewed the files the coverage note names")
+
+    const one = repoScanResponse(githubResult(), null, "x").content[0]!.text
+    expect(one).toContain("NO VERDICT: a file that runs on install or when the repository is opened was too large to read")
+    expect(one).toContain("reviewed the file the coverage note names")
+  })
+
   it("quotes and escapes a crafted file name in the note", () => {
     const text = describeCoverage(
       executedCoverage({ unreadExecutedFiles: [`.git/hooks/${SET_TITLE}${RLO}x`] }),
