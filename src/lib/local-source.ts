@@ -36,6 +36,8 @@ import {
   planTreeSelection,
 } from "@flagrix/scanner-core"
 
+import { formatDisplayLabel } from "./display-safe.js"
+
 export const MAX_ARCHIVE_COMPRESSED_BYTES = 48 * 1024 * 1024
 export const MAX_ARCHIVE_DECOMPRESSED_BYTES = 256 * 1024 * 1024
 export const MAX_ARCHIVE_ENTRIES = 50_000
@@ -323,13 +325,6 @@ function commonWrapperPrefix(paths: readonly string[]): string | null {
   return wrapper ? `${wrapper}/` : null
 }
 
-// Escape C0/C1 controls, line/paragraph separators, and all Unicode format
-// characters (`\p{Cf}`, including soft hyphen, bidi overrides/isolates,
-// zero-width chars, Shorthand Format Controls, and Unicode Tags) before
-// naming an untrusted folder path in stderr or the MCP summary.
-const UNSAFE_NOTE_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\p{Cf}]/gu
-const MAX_NOTE_LABEL_CHARS = 80
-const NON_ASCII_CHARS = /[^\x20-\x7e]+/g
 
 const TOP_LEVEL_PROJECT_FILES_EXACT = new Set([
   "package.json",
@@ -425,48 +420,6 @@ export interface ProjectRootInput {
 export interface DetectedProjectRoots {
   projectRoots: string[]
   note?: string
-}
-
-// JSON-quote the name, then write the characters JSON leaves as they are
-// (DEL, C1 controls, line separators, format characters) as `\uXXXX` too.
-// A literal backslash in the name stays `\\`, so the two can't be confused.
-function jsonQuoteSafe(raw: string, asciiOnly = false): string {
-  return JSON.stringify(raw).replace(asciiOnly ? NON_ASCII_CHARS : UNSAFE_NOTE_CHARS, (ch) => {
-    let out = ""
-    for (let i = 0; i < ch.length; i++) {
-      out += `\\u${ch.charCodeAt(i).toString(16).padStart(4, "0")}`
-    }
-    return out
-  })
-}
-
-function formatDisplayLabel(raw: string, trailingSlash = false, asciiOnly = false): string {
-  const suffix = trailingSlash ? "/" : ""
-  const full = jsonQuoteSafe(`${raw}${suffix}`, asciiOnly)
-  if (full.length <= MAX_NOTE_LABEL_CHARS) return full
-
-  // Bound the final JSON-quoted label to MAX_NOTE_LABEL_CHARS, stepping by
-  // escaped JSON tokens so truncation never splits an escape sequence.
-  const maxInner = MAX_NOTE_LABEL_CHARS - 2 - suffix.length - 1
-  const inner = jsonQuoteSafe(raw, asciiOnly).slice(1, -1)
-  let out = ""
-  let i = 0
-  while (i < inner.length) {
-    let tokenEnd = i + 1
-    if (inner[i] === "\\") {
-      tokenEnd =
-        inner[i + 1] === "u"
-          ? Math.min(inner.length, i + 6)
-          : Math.min(inner.length, i + 2)
-    } else if (inner.codePointAt(i)! > 0xffff) {
-      tokenEnd = Math.min(inner.length, i + 2)
-    }
-    const token = inner.slice(i, tokenEnd)
-    if (out.length + token.length > maxInner) break
-    out += token
-    i = tokenEnd
-  }
-  return `"${out}…${suffix}"`
 }
 
 function formatRootLabel(root: string, asciiOnly = false): string {

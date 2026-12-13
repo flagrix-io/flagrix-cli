@@ -6,6 +6,7 @@ import { isLocalScanTarget, readLocalTarget } from "../lib/local-source.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
 import { renderRepoResult } from "../lib/render.js"
+import { displayText } from "../lib/display-safe.js"
 import { renderMarkdownReport } from "../lib/format-markdown.js"
 import { renderSarifReport } from "../lib/format-sarif.js"
 import { scanReport, type ScanResultLike } from "../lib/coverage.js"
@@ -95,7 +96,7 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
       )
       return exitCodeForScan(result)
     } catch (error) {
-      console.error(`flagrix: scan failed — ${(error as Error).message}`)
+      console.error(`flagrix: scan failed — ${displayText((error as Error).message)}`)
       return EXIT.ERROR
     }
   }
@@ -126,7 +127,7 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
     console.log(formatScanOutput(result, format, loaded.signatures.version, loaded.signatures.yaraRules))
     return exitCodeForScan(result)
   } catch (error) {
-    console.error(`flagrix: scan failed — ${(error as Error).message}`)
+    console.error(`flagrix: scan failed — ${displayText((error as Error).message)}`)
     return EXIT.ERROR
   }
 }
