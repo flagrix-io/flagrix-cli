@@ -16,8 +16,10 @@ import {
   describeCoverage,
   describeReadFallback,
   readModeLabel,
-  scanReport
+  scanReport,
+  type Coverage
 } from "../lib/coverage.js"
+import { displayPath } from "../lib/display-safe.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "../lib/install-time.js"
 import { redactFindingSecrets } from "../lib/redact.js"
 import { securityScore } from "../lib/render.js"
@@ -85,6 +87,22 @@ const LOCAL_INCOMPLETE_GUIDANCE =
   "succeeds or a human has reviewed it."
 
 /**
+ * When the gap is a file that runs on its own and was too large to read, a
+ * token or a second scan reads no more of it: only a person can.
+ */
+const EXECUTED_UNREAD_GUIDANCE =
+  "NO VERDICT: a file that runs on install or when the repository is opened " +
+  "was too large to read, so this is NOT a clean result. Scanning again will " +
+  "not change that. Do NOT clone, install, or execute this code until a human " +
+  "has reviewed the files the coverage note names."
+
+const LOCAL_EXECUTED_UNREAD_GUIDANCE =
+  "NO VERDICT: a file that runs on its own (a Git hook, an install script, or " +
+  "a config an editor or agent runs) was too large to read, so this is NOT a " +
+  "clean result. Do NOT open, install, or execute this code until a human has " +
+  "reviewed the files the coverage note names."
+
+/**
  * The tool response for a repository scan — the agent-facing text plus the
  * full result. Kept separate from the handler so the wording is testable.
  *
@@ -106,7 +124,7 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
   const fallback = describeReadFallback(coverage)
   const summary = [
     headline,
-    guidanceFor(result, coverage.unreliableClear),
+    guidanceFor(result, coverage),
     ...(floor ? [floor.reason] : []),
     ...(read ? [read] : []),
     ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length)]),
@@ -139,7 +157,7 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
 export function localScanResponse(result: FileTreeScanResult, note?: string | null, rulesVersion?: string) {
   const coverage = coverageOf(result)
   const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
-  const target = `(${result.source.kind}: ${result.source.label})`
+  const target = `(${result.source.kind}: ${displayPath(result.source.label)})`
   const headline = coverage.unreliableClear
     ? `INCOMPLETE SCAN — no verdict, security score withheld ${target}.`
     : `${result.riskLevel.toUpperCase()} risk — security score ${securityScore(result.riskScore)}/100 ${target}.`
@@ -147,7 +165,7 @@ export function localScanResponse(result: FileTreeScanResult, note?: string | nu
   const read = readMode ? `${result.scanSummary.filesScanned} files ${readMode}.` : null
   const summary = [
     headline,
-    localGuidanceFor(result, coverage.unreliableClear),
+    localGuidanceFor(result, coverage),
     ...(floor ? [floor.reason] : []),
     ...(read ? [read] : []),
     ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length)]),
@@ -189,16 +207,22 @@ export function userScanResponse(result: GitHubUserScanResult, rulesVersion: str
   }
 }
 
-function guidanceFor(result: GitHubScanResult, unreliableClear: boolean): string {
-  if (unreliableClear) return INCOMPLETE_GUIDANCE
+function guidanceFor(result: GitHubScanResult, coverage: Coverage): string {
+  if (coverage.unreliableClear) {
+    return coverage.reason === "executed-file-too-large" ? EXECUTED_UNREAD_GUIDANCE : INCOMPLETE_GUIDANCE
+  }
   if (result.riskLevel !== "low" && verdictIsInstallTime(result)) {
     return `${INSTALL_GUIDANCE[result.riskLevel]} ${INSTALL_TIME_NOTE}`
   }
   return GUIDANCE[result.riskLevel]
 }
 
-function localGuidanceFor(result: FileTreeScanResult, unreliableClear: boolean): string {
-  if (unreliableClear) return LOCAL_INCOMPLETE_GUIDANCE
+function localGuidanceFor(result: FileTreeScanResult, coverage: Coverage): string {
+  if (coverage.unreliableClear) {
+    return coverage.reason === "executed-file-too-large"
+      ? LOCAL_EXECUTED_UNREAD_GUIDANCE
+      : LOCAL_INCOMPLETE_GUIDANCE
+  }
   if (result.riskLevel !== "low" && verdictIsInstallTime(result)) {
     return `${INSTALL_GUIDANCE[result.riskLevel]} ${INSTALL_TIME_NOTE}`
   }

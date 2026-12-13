@@ -43,8 +43,10 @@ one snapshot", "read from local directory", or "read from archive";
 "coverage.readMode" in the JSON).
 
 GitHub verdicts are pinned to the scanned commit SHA ("commitSha" in JSON). A
-scan that runs out of GitHub API budget reports partial coverage ("verdict":
-"incomplete") and exits 4 rather than 0: unread files cannot clear a repo.
+scan that runs out of GitHub API budget, or meets a Git hook, install script
+or other file that runs on its own and is too large to read, reports partial
+coverage ("verdict": "incomplete") and exits 4 rather than 0: unread files
+cannot clear a repo.
 Scanning is local: no Flagrix backend and no telemetry.
 Docs: https://github.com/flagrix-io/flagrix-cli`
 

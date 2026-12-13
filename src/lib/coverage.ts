@@ -5,6 +5,7 @@ import type {
   ScanReadMode,
 } from "@flagrix/scanner-core"
 
+import { formatDisplayLabel } from "./display-safe.js"
 import { executedConfigFloor, type ExecutedConfigFloor } from "./verdict-floor.js"
 
 export type ScanResultLike = GitHubScanResult | FileTreeScanResult
@@ -28,9 +29,18 @@ export interface Coverage {
   /**
    * `"tree-truncated"`: a local folder or archive listing stopped before the
    * end (entry or depth cap, or a folder that couldn't be opened), so some
-   * files were never even listed.
+   * files were never even listed. `"executed-file-too-large"`: a file that
+   * runs on its own (a Git hook or config, an install script, a config an
+   * editor or agent runs) was over the 1 MB read limit, so it was never read.
    */
-  reason?: "rate-limit" | "fetch-errors" | "tree-truncated"
+  reason?: "rate-limit" | "fetch-errors" | "tree-truncated" | "executed-file-too-large"
+  /**
+   * Files that run on clone, install, commit or agent start and were left
+   * unread for their size (the engine lists at most 500). Present only when
+   * there are some, whatever `reason` says: the engine gives one reason even
+   * when several apply.
+   */
+  unreadExecutedFiles?: string[]
   /**
    * Which reader produced the evidence. `"tarball"` read the whole commit in
    * one request under a byte budget; `"per-file"` spent one request per file
@@ -59,9 +69,14 @@ export function coverageOf(result: ScanResultLike): Coverage {
     summary.treeTruncated === true &&
     (readMode === "local" || readMode === "archive" || readMode === "tree")
   const complete = summary.complete !== false && !listingCut
-  const filesUnread = (summary.skippedFiles ?? []).filter(
-    (file) => file.reason === "rate-limited" || file.reason === "fetch-failed"
-  ).length
+  // scanner-core < 0.14.0 has no such field.
+  const unreadExecutedFiles = summary.unreadExecutedFiles ?? []
+  // An executed file left unread for its size is skipped as "too-large", like
+  // any big bundle, so it is counted from its own list rather than by reason.
+  const filesUnread =
+    (summary.skippedFiles ?? []).filter(
+      (file) => file.reason === "rate-limited" || file.reason === "fetch-failed"
+    ).length + unreadExecutedFiles.length
 
   return {
     complete,
@@ -69,6 +84,7 @@ export function coverageOf(result: ScanResultLike): Coverage {
     filesRead: summary.filesScanned,
     filesUnread,
     reason: summary.incompleteReason ?? (listingCut ? "tree-truncated" : undefined),
+    ...(unreadExecutedFiles.length > 0 ? { unreadExecutedFiles: [...unreadExecutedFiles] } : {}),
     // Same reasoning as `complete` above: scanner-core < 0.8.0 reports no read
     // mode, and a missing field is "unknown" rather than an assumed path.
     readMode,
@@ -115,12 +131,34 @@ export function scanReport<T extends ScanResultLike>(
   }
 }
 
+/** How many unread executed files a note names before saying how many more. */
+const MAX_NAMED_UNREAD_FILES = 5
+/** The engine lists at most this many unread executed files. */
+const ENGINE_UNREAD_LIST_CAP = 500
+
+/**
+ * The unread executed files as a short list of quoted, escaped names. The
+ * names come from the scanned repository, so each is JSON-quoted with control
+ * and format characters written as `\uXXXX`, and cut to 80 characters.
+ */
+function namedUnreadFiles(files: readonly string[]): string {
+  const shown = files.slice(0, MAX_NAMED_UNREAD_FILES).map((file) => formatDisplayLabel(file))
+  const more = files.length - shown.length
+  if (more <= 0) return shown.join(", ")
+  const atLeast = files.length >= ENGINE_UNREAD_LIST_CAP ? "at least " : ""
+  return `${shown.join(", ")} and ${atLeast}${more} more`
+}
+
 /**
  * One or two sentences naming what was missed and why — empty when coverage
  * is whole. Written for human output, Markdown, SARIF, and MCP tool text.
  */
 export function describeCoverage(coverage: Coverage, findingCount: number): string {
   if (coverage.complete) return ""
+
+  const isLocal =
+    coverage.readMode === "local" || coverage.readMode === "archive" || coverage.readMode === "tree"
+  const unreadExecuted = coverage.unreadExecutedFiles ?? []
 
   const read = `${coverage.filesRead} ${coverage.filesRead === 1 ? "file" : "files"} read`
   const counts = coverage.filesUnread > 0 ? `${read}, ${coverage.filesUnread} left unread` : read
@@ -130,12 +168,40 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
       ? "What was read turned up only low-weight findings — that says nothing about the files left unread."
       : "Nothing was found in what was read — that is not the same as nothing being there."
 
+  const one = unreadExecuted.length === 1
+  // Git hooks and configs only reach a machine in a folder or archive, never
+  // through `git clone`, so a GitHub scan names what runs from the tree.
+  const runs = isLocal
+    ? one ? "runs on its own" : "run on their own"
+    : `${one ? "runs" : "run"} on install or when an editor or agent opens the repository`
+
+  if (coverage.reason === "executed-file-too-large") {
+    const named = unreadExecuted.length > 0 ? ` Over the 1 MB read limit: ${namedUnreadFiles(unreadExecuted)}.` : ""
+    // The size limit is fixed, so unlike a failed read a second scan reads no more.
+    const why = isLocal
+      ? " Git hooks and configs, install scripts and the files they load, and configs an editor or agent runs all count."
+      : " Re-scanning won't change that."
+    const where = isLocal ? "before opening or running this project" : "before cloning or installing"
+    return (
+      `Scan incomplete — ${one ? "a file that" : "files that"} ${runs} ` +
+      `${one ? "was" : "were"} too large to read: ${counts}.${named}${why} ` +
+      `Check ${one ? "it" : "them"} yourself ${where}. ${consequence}`
+    )
+  }
+
+  // The engine gives one reason even when several apply, so an executed file
+  // left unread for its size is still named under a rate limit or fetch errors.
+  const alsoExecuted =
+    unreadExecuted.length > 0
+      ? ` Also too large to read, though ${one ? "it" : "they"} ${runs}: ${namedUnreadFiles(unreadExecuted)}.`
+      : ""
+
   if (coverage.reason === "rate-limit") {
     return (
       `Stopped early — GitHub rate limit: ${counts}. Unauthenticated scans share ` +
       `60 API requests an hour and one scan can need up to 200, so the rest of ` +
       `the repository was never looked at. A token raises the limit to 5,000/hour ` +
-      `(--token, or GITHUB_TOKEN / FLAGRIX_GITHUB_TOKEN). ${consequence}`
+      `(--token, or GITHUB_TOKEN / FLAGRIX_GITHUB_TOKEN).${alsoExecuted} ${consequence}`
     )
   }
 
@@ -143,21 +209,21 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
     return (
       `Scan incomplete — the file list was cut short: ${counts}. A folder could ` +
       `not be opened, or there were more than 100,000 entries or folders nested ` +
-      `deeper than 64, so some files were never looked at. ${consequence}`
+      `deeper than 64, so some files were never looked at.${alsoExecuted} ${consequence}`
     )
   }
 
-  if (coverage.readMode === "local" || coverage.readMode === "archive" || coverage.readMode === "tree") {
+  if (isLocal) {
     return (
       `Scan incomplete — some files could not be read: ${counts}. Because not every ` +
-      `selected file could be opened, this rests on partial evidence. ${consequence}`
+      `selected file could be opened, this rests on partial evidence.${alsoExecuted} ${consequence}`
     )
   }
 
   return (
     `Scan incomplete — some files could not be read: ${counts}. GitHub did not ` +
     `return the rest, so this rests on partial evidence; re-scanning usually ` +
-    `clears it up. ${consequence}`
+    `clears it up.${alsoExecuted} ${consequence}`
   )
 }
 
