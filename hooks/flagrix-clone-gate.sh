@@ -105,10 +105,10 @@ if [ "$code" -eq 4 ] && [ -n "$scan_json" ]; then
           const shown = files.slice(0, 5).map((f) => JSON.stringify(clean(f, 120)))
           const more = files.length - shown.length
           const named = shown.length > 0
-            ? ` Unread: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`
+            ? ` Unread: ${shown.join(", ")}${more > 0 ? ` and ${files.length >= 500 ? "at least " : ""}${more} more` : ""}.`
             : ""
           process.stdout.write(
-            `${many ? "files that run" : "a file that runs"} on install or clone ` +
+            `${many ? "files that run" : "a file that runs"} on install or when an editor or agent opens the repository ` +
             `${many ? "are" : "is"} over the read limit, so ${many ? "they were" : "it was"} never read. ` +
             `A token or a second scan won'"'"'t change that: a person has to review ${many ? "them" : "it"}.${named}`
           )

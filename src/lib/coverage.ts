@@ -197,7 +197,7 @@ export function describeCoverage(coverage: Coverage, findingCount: number): stri
     const where = isLocal ? "before opening or running this project" : "before cloning or installing"
     return (
       `Scan incomplete — ${one ? "a file that" : "files that"} ${runs} ` +
-      `${one ? "was" : "were"} too large to read: ${counts}.${named}${alsoCut}${why} ` +
+      `${one ? "was" : "were"} too large to read: ${counts}.${named}${why}${alsoCut} ` +
       `Check ${one ? "it" : "them"} yourself ${where}. ${consequence}`
     )
   }

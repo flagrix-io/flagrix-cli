@@ -125,7 +125,7 @@ describe("clone gate hook", () => {
     const r = runHook("git clone https://github.com/acme/tool", 4, report)
     expect(r.code).toBe(2)
     expect(r.stderr).toContain(
-      "a file that runs on install or clone is over the read limit, so it was never read. " +
+      "a file that runs on install or when an editor or agent opens the repository is over the read limit, so it was never read. " +
         "A token or a second scan won't change that: a person has to review it. " +
         'Unread: "scripts/postinstall.js". Run: npx flagrix scan https://github.com/acme/tool'
     )
@@ -152,11 +152,22 @@ describe("clone gate hook", () => {
     })
     const r = runHook("git clone https://github.com/acme/tool", 4, report)
     expect(r.code).toBe(2)
-    expect(r.stderr).toContain("files that run on install or clone are over the read limit, so they were never read.")
+    expect(r.stderr).toContain("files that run on install or when an editor or agent opens the repository are over the read limit, so they were never read.")
     expect(r.stderr).toContain("a person has to review them.")
     expect(r.stderr).toContain('Unread: "hooks/a ]0;pwn", "hooks/b 2J", "hooks/c d e", "hooks/d", "hooks/e" and 2 more.')
     expect(r.stderr).not.toContain("hooks/f")
     expect(r.stderr).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\p{Cf}]/u)
+  })
+
+  it("says 'at least' when the engine's 500-file list is full", () => {
+    const files = Array.from({ length: 500 }, (_, i) => `hooks/h${i}`)
+    const report = JSON.stringify({
+      verdict: "incomplete",
+      coverage: { complete: false, reason: "executed-file-too-large", unreadExecutedFiles: files }
+    })
+    const r = runHook("git clone https://github.com/acme/tool", 4, report)
+    expect(r.code).toBe(2)
+    expect(r.stderr).toContain("and at least 495 more.")
   })
 
   it("lets non-clone commands through without scanning", () => {
