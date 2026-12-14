@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.09.001",
-  "lastUpdated": "2026-12-09T11:29:18.644Z",
+  "version": "2026.12.14.001",
+  "lastUpdated": "2026-12-14T21:33:09.872Z",
   "maliciousPackages": [
     {
       "name": "beavertail",
@@ -55,7 +55,7 @@
       "severity": "high",
       "source": "npm-audit",
       "version": "3.3.6",
-      "description": "Compromised version of the popular event-stream package (v3.3.6) — contained cryptocurrency wallet stealing payload targeting Copay Bitcoin wallet\n"
+      "description": "Compromised version of the popular event-stream package (v3.3.6) — contained cryptocurrency wallet stealing payload targeting Copay Bitcoin wallet"
     },
     {
       "name": "flatmap-stream",
@@ -233,7 +233,7 @@
       "severity": "critical",
       "source": "shai-hulud",
       "version": "0.5.144",
-      "description": "Compromised release (Oct 8, 2026). preinstall runs lib/setup.mjs, which fetches Bun and runs Math_Symbol.js — Shai-Hulud stealer/worm with a gh-token-monitor wiper. 0.5.143 is clean.\n"
+      "description": "Compromised release (Oct 8, 2026). preinstall runs lib/setup.mjs, which fetches Bun and runs Math_Symbol.js — Shai-Hulud stealer/worm with a gh-token-monitor wiper. 0.5.143 is clean."
     },
     {
       "name": "jsonwebauth",
@@ -296,7 +296,7 @@
     {
       "id": "BEAVERTAIL_LOADER_V1",
       "name": "BeaverTail Loader Pattern",
-      "pattern": "require\\(['\"]child_process['\"]\\)\\.exec.*\\bhttp[s]?://",
+      "pattern": "(?=require\\(['\"]child_process['\"]\\)\\.exec)(?<!require\\(['\"]child_process['\"]\\)\\.exec.*?)require\\(['\"]child_process['\"]\\)\\.exec.*\\bhttp[s]?:\\/\\/",
       "description": "Matches BeaverTail malware loader pattern used by Lazarus Group in fake job interview repos",
       "tags": [
         "lazarus",
@@ -428,7 +428,7 @@
     {
       "id": "ENV_EXFIL_WEBHOOK",
       "name": "Environment Variables to Webhook Exfiltration",
-      "pattern": "process\\.env.*discord\\.com/api/webhooks|os\\.environ.*webhook.*post|process\\.env.*ntfy\\.sh",
+      "pattern": "process\\.env(?:(?<!process\\.env.*?process\\.env)(?:.*discord\\.com/api/webhooks|.*ntfy\\.sh)|(?<=process\\.env(?:(?!process\\.env).)*?discord\\.com/api/webhooks(?:(?!process\\.env).)*?process\\.env).*ntfy\\.sh)|os\\.environ(?<!os\\.environ.*?os\\.environ).*webhook(?:(?!webhook).)*post",
       "description": "Sends environment variables (secrets, API keys) to Discord/ntfy webhook",
       "tags": [
         "exfiltration",
@@ -449,7 +449,7 @@
     {
       "id": "DISCORD_WEBHOOK_EXFIL",
       "name": "Discord Webhook Data Exfiltration",
-      "pattern": "discord\\.com/api/webhooks.*process\\.env|discord\\.com/api/webhooks.*os\\.environ",
+      "pattern": "discord\\.com/api/webhooks(?:(?<!discord\\.com/api/webhooks.*?discord\\.com/api/webhooks)(?:.*process\\.env|.*os\\.environ)|(?<=discord\\.com/api/webhooks(?:(?!discord\\.com/api/webhooks).)*?process\\.env(?:(?!discord\\.com/api/webhooks).)*?discord\\.com/api/webhooks).*os\\.environ)",
       "description": "Sends sensitive data (env vars, credentials) to Discord webhook endpoint",
       "tags": [
         "exfiltration",
@@ -470,7 +470,7 @@
     {
       "id": "OBFUSCATED_EVAL",
       "name": "Obfuscated Eval Execution",
-      "pattern": "eval\\(atob\\(|eval\\(Buffer\\.from\\(.*base64",
+      "pattern": "eval\\(atob\\(|(?=eval\\(Buffer\\.from\\()(?<!eval\\(Buffer\\.from\\(.*?)eval\\(Buffer\\.from\\(.*base64",
       "description": "Base64-encoded eval execution — decodes and executes hidden payload",
       "tags": [
         "obfuscation",
@@ -599,7 +599,7 @@
     {
       "id": "HARDCODED_DB_CONNECTION",
       "name": "Hardcoded Database Connection String",
-      "pattern": "(?:(?:mongodb|mongo)[+:\\/\\/]{0,6}[^@\\s]+:[^@\\s]+@|postgres:\\/\\/[^@\\s]+:[^@\\s]+@)(?<!(?:(?:^|\\n)[ \\t]*(?:\\/?\\*|\\/\\/|#)|[ \\t](?:\\/\\/|#))[^\\n]*)",
+      "pattern": "(?=((?:mongo|postgres:\\/\\/)(?<!(?:mongo|postgres:\\/\\/)[^@\\s]*?(?:mongo|postgres:\\/\\/))[^@\\s](?=([^@\\s:]*))\\2:(?=([^@\\s]+))\\3@))\\1(?<!(?:(?:(?:^|\\n)[ \\t]*(?:\\/\\*|\\*(?!\\/)|\\/\\/|#)|[ \\t](?:\\/\\/|#))|(?:mongo|postgres:\\/\\/)[^@\\s][^@\\s:]*:[^@\\s]+@)(?:(?!\\*\\/)[^\\n])*?\\1)",
       "description": "MongoDB or PostgreSQL connection string with credentials embedded",
       "tags": [
         "secrets",
@@ -679,7 +679,7 @@
     {
       "id": "NETWORK_PASTEBIN",
       "name": "Pastebin URL",
-      "pattern": "(?<![\\w-])(?:www\\.)?(?:pastebin\\.com|hastebin\\.com|paste\\.ee|rentry\\.(?:co|org)|paste\\.rs|jsonkeeper\\.com|jsonsilo\\.com|api\\.npoint\\.io|(?:api\\.)?jsonbin\\.io)\\/[a-zA-Z0-9]+(?<!(?:(?:^|\\n)[ \\t]*(?:\\/?\\*|\\/\\/|#)|[ \\t](?:\\/\\/|#))[^\\n]*)",
+      "pattern": "(?=((?<![\\w-])(?:www\\.)?(?:pastebin\\.com|hastebin\\.com|paste\\.ee|rentry\\.(?:co|org)|paste\\.rs|jsonkeeper\\.com|jsonsilo\\.com|api\\.npoint\\.io|(?:api\\.)?jsonbin\\.io)\\/[a-zA-Z0-9]+))\\1(?<!(?:(?:(?:^|\\n)[ \\t]*(?:\\/\\*|\\*(?!\\/)|\\/\\/|#)|[ \\t](?:\\/\\/|#))|(?<![\\w-])(?:www\\.)?(?:pastebin\\.com|hastebin\\.com|paste\\.ee|rentry\\.(?:co|org)|paste\\.rs|jsonkeeper\\.com|jsonsilo\\.com|api\\.npoint\\.io|(?:api\\.)?jsonbin\\.io)\\/[a-zA-Z0-9])(?:(?!\\*\\/)[^\\n])*?\\1)",
       "description": "Paste / JSON-storage URL (pastebin, rentry, jsonkeeper, jsonsilo, npoint, jsonbin) — often hosts second-stage payloads",
       "tags": [
         "network",
@@ -707,7 +707,7 @@
     {
       "id": "NETWORK_URL_SHORTENER",
       "name": "URL Shortener in Code",
-      "pattern": "(?<![\\w.-])(?:bit\\.ly|tinyurl\\.com|t\\.co|short\\.gy|is\\.gd|cutt\\.ly|rebrand\\.ly|shorturl\\.at|tiny\\.cc|rb\\.gy|t\\.ly)\\/[a-zA-Z0-9]+(?<!(?:(?:^|\\n)[ \\t]*(?:\\/?\\*|\\/\\/|#)|[ \\t](?:\\/\\/|#))[^\\n]*)",
+      "pattern": "(?=((?<![\\w.-])(?:bit\\.ly|tinyurl\\.com|t\\.co|short\\.gy|is\\.gd|cutt\\.ly|rebrand\\.ly|shorturl\\.at|tiny\\.cc|rb\\.gy|t\\.ly)\\/[a-zA-Z0-9]+))\\1(?<!(?:(?:(?:^|\\n)[ \\t]*(?:\\/\\*|\\*(?!\\/)|\\/\\/|#)|[ \\t](?:\\/\\/|#))|(?<![\\w.-])(?:bit\\.ly|tinyurl\\.com|t\\.co|short\\.gy|is\\.gd|cutt\\.ly|rebrand\\.ly|shorturl\\.at|tiny\\.cc|rb\\.gy|t\\.ly)\\/[a-zA-Z0-9])(?:(?!\\*\\/)[^\\n])*?\\1)",
       "description": "Shortened URLs (bit.ly, tinyurl) in source code — obfuscates actual destination",
       "tags": [
         "network",
@@ -735,7 +735,7 @@
     {
       "id": "NETWORK_SUSPICIOUS_TLD",
       "name": "Suspicious Domain TLD",
-      "pattern": "https?:\\/\\/(?:[a-zA-Z0-9-]+\\.)+(?:tk|ml|ga|cf|gq|onion|xyz|top|icu|cfd|sbs|cyou|buzz|rest|zip|mov)(?=[\\/:?#\"'\\x60\\s)]|$)(?<!(?:(?:^|\\n)[ \\t]*(?:\\/?\\*|\\/\\/|#)|[ \\t](?:\\/\\/|#))[^\\n]*)",
+      "pattern": "(?=(https?:\\/\\/(?:[a-zA-Z0-9-]+\\.)+(?:tk|ml|ga|cf|gq|onion|xyz|top|icu|cfd|sbs|cyou|buzz|rest|zip|mov)(?=[\\/:?#\"'\\x60\\s)]|$)))\\1(?<!(?:(?:(?:^|\\n)[ \\t]*(?:\\/\\*|\\*(?!\\/)|\\/\\/|#)|[ \\t](?:\\/\\/|#))|https?:\\/\\/(?:[a-zA-Z0-9-]+\\.)+(?:tk|ml|ga|cf|gq|onion|xyz|top|icu|cfd|sbs|cyou|buzz|rest|zip|mov)(?=[\\/:?#\"'\\x60\\s)]|$))(?:(?!\\*\\/)[^\\n])*?\\1)",
       "description": "URLs on free/abused TLDs (.tk .ml .ga .cf .gq .onion .xyz .top .icu .cfd .sbs .cyou .buzz .rest .zip .mov)",
       "tags": [
         "network",
@@ -813,7 +813,7 @@
     {
       "id": "EXFIL_COOKIE",
       "name": "Cookie Access",
-      "pattern": "(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\()[\\s\\S]{0,1000}?document\\.cookie(?!\\s*=(?!=))(?<!(?:(?:^|\\n)[ \\t]*(?:\\/?\\*|\\/\\/|#)|[ \\t](?:\\/\\/|#))[^\\n]*)|document\\.cookie(?!\\s*=(?!=))(?<!(?:(?:^|\\n)[ \\t]*(?:\\/?\\*|\\/\\/|#)|[ \\t](?:\\/\\/|#))[^\\n]*)[\\s\\S]{0,1000}?(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\()",
+      "pattern": "(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\()(?:(?!(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\())[\\s\\S]){0,1000}?document\\.cookie(?!\\s*=(?!=))(?<!(?:(?:(?:^|\\n)[ \\t]*(?:\\/\\*|\\*(?!\\/)|\\/\\/|#)|[ \\t](?:\\/\\/|#))|(?:(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\()[\\s\\S]{0,1000}?document\\.cookie(?!\\s*=(?!=))|document\\.cookie(?!\\s*=(?!=))(?=[\\s\\S]{0,1000}?(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\())))(?:(?!\\*\\/|document\\.cookie(?!\\s*=(?!=)))[^\\n])*?document\\.cookie)|document\\.cookie(?!\\s*=(?!=))(?=[\\s\\S]{0,1000}?(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\())(?<!(?:(?:(?:^|\\n)[ \\t]*(?:\\/\\*|\\*(?!\\/)|\\/\\/|#)|[ \\t](?:\\/\\/|#))|(?:(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\()[\\s\\S]{0,1000}?document\\.cookie(?!\\s*=(?!=))|document\\.cookie(?!\\s*=(?!=))(?=[\\s\\S]{0,1000}?(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\())))(?:(?!\\*\\/|document\\.cookie(?!\\s*=(?!=)))[^\\n])*?document\\.cookie)[\\s\\S]{0,1000}?(?:fetch\\s*\\(|sendBeacon\\s*\\(|XMLHttpRequest|new\\s+Image\\b|\\baxios\\b|new\\s+WebSocket\\b|\\$\\.(?:post|ajax|get)\\s*\\()",
       "description": "Reads document.cookie next to a network call — can send session tokens off the page",
       "tags": [
         "exfiltration",
@@ -923,7 +923,7 @@
     {
       "id": "FILE_ACCESS_CREDENTIALS",
       "name": "SSH/AWS Credentials File Access",
-      "pattern": "(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*(?:\\.ssh|\\.aws|\\.gnupg|\\.docker|id_rsa|credentials)",
+      "pattern": "(?=(?:fs\\.read|readFileSync|readFile)\\s*\\()(?<!(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*?)(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*(?:\\.ssh|\\.aws|\\.gnupg|\\.docker|id_rsa|credentials)",
       "description": "Reads ~/.ssh/, ~/.aws/, id_rsa, or credentials files — credential theft",
       "tags": [
         "file-access",
@@ -945,7 +945,7 @@
     {
       "id": "FILE_ACCESS_SYSTEM",
       "name": "System File Access",
-      "pattern": "(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*(?:etc\\/passwd|etc\\/shadow|\\.bash_history|\\.zsh_history)",
+      "pattern": "(?=(?:fs\\.read|readFileSync|readFile)\\s*\\()(?<!(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*?)(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*(?:etc\\/passwd|etc\\/shadow|\\.bash_history|\\.zsh_history)",
       "description": "Reads /etc/passwd, /etc/shadow, or shell history files",
       "tags": [
         "file-access",
@@ -966,7 +966,7 @@
     {
       "id": "FILE_ACCESS_BROWSER_DATA",
       "name": "Browser Password Database Access",
-      "pattern": "(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*(?:Chrome|Firefox|Safari|Edge)[\\w\\s\\/\\\\]*(?:Cookies|Login|History)",
+      "pattern": "(?=(?:fs\\.read|readFileSync|readFile)\\s*\\()(?<!(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*?)(?:fs\\.read|readFileSync|readFile)\\s*\\([^)]*(?:Chrome|Firefox|Safari|Edge)(?:(?!(?:Chrome|Firefox|Safari|Edge))[\\w\\s\\/\\\\])*(?:Cookies|Login|History)",
       "description": "Reads Chrome/Firefox/Safari password databases",
       "tags": [
         "file-access",
@@ -1005,7 +1005,7 @@
       "id": "SUPPLY_CHAIN_INSTALL_HOOK_DOWNLOADER",
       "name": "Install Hook Downloads or Executes Remote Code",
       "pattern": "\"(?:(?:pre|post)?(?:install|prepare)|prepublish)\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){0,300}?(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|Invoke-WebRequest|\\bnode\\s+-e\\b(?:[^\"\\\\]|\\\\.){0,300}?(?:https?:|require\\(\\\\?['\"](?:https?|child_process)|eval\\(|Function\\()|\\|\\s*(?:ba|z)?sh\\b|powershell)",
-      "description": "npm install/prepare/prepublish lifecycle hook that downloads (curl/wget/iwr), pipes into a shell, or runs `node -e` with network or exec code. Complements scanner-core's built-in lifecycle check.\n",
+      "description": "npm install/prepare/prepublish lifecycle hook that downloads (curl/wget/iwr), pipes into a shell, or runs `node -e` with network or exec code. Complements scanner-core's built-in lifecycle check.",
       "tags": [
         "supply-chain",
         "install-script",
@@ -1024,7 +1024,7 @@
       "id": "SUPPLY_CHAIN_PREINSTALL_SETUP_DROPPER",
       "name": "Shai-Hulud style lifecycle setup dropper",
       "pattern": "\"(?:preinstall|prepare|preprepare|postprepare|prepublish)\"\\s*:\\s*\"(?:node|bun)\\s+(?:[\\w./-]*\\/)?(?:setup|setup_bun)\\.m?js\"",
-      "description": "CHAINDROP (keyv, Aug 2026) and Tensorlake (Oct 2026) add `preinstall: node setup.mjs` (or prepare/prepublish equivalents), which downloads Bun and runs Math_Symbol.js. Rated by scanner-core's local-script capability closure.\n",
+      "description": "CHAINDROP (keyv, Aug 2026) and Tensorlake (Oct 2026) add `preinstall: node setup.mjs` (or prepare/prepublish equivalents), which downloads Bun and runs Math_Symbol.js. Rated by scanner-core's local-script capability closure.",
       "tags": [
         "supply-chain",
         "shai-hulud",
@@ -1043,7 +1043,7 @@
       "id": "NPM_EXTENSION_FILE_CONFIG",
       "name": "npm 12 .npmrc Loads an Extension File",
       "pattern": "(?:^|\\n)[ \\t]*extension-file[ \\t]*=[ \\t]*[^\\s#;]+",
-      "description": "npm 12 loads the module named by `extension-file` in `.npmrc` during npm commands. On its own this is a review signal; scanner-core reads the target as an executed config and escalates if it carries risky capabilities.\n",
+      "description": "npm 12 loads the module named by `extension-file` in `.npmrc` during npm commands. On its own this is a review signal; scanner-core reads the target as an executed config and escalates if it carries risky capabilities.",
       "tags": [
         "supply-chain",
         "npm",
@@ -1058,8 +1058,8 @@
     {
       "id": "REVERSE_SHELL_UNIX",
       "name": "Reverse Shell (Python / shell idioms)",
-      "pattern": "os\\.dup2\\(\\s*\\w+\\.fileno\\(\\)\\s*,\\s*[012]\\s*\\)|pty\\.spawn\\(\\s*['\"]\\/bin\\/(?:ba|z)?sh|\\/dev\\/tcp\\/[\\w.-]+\\/\\d+|\\bnc(?:at)?\\s+(?:-\\w+\\s+)*-e\\s+\\/bin\\/(?:ba|z)?sh|\\bbash\\s+-i\\s+>&",
-      "description": "Upstream REVERSE_SHELL covers Node (net.Socket + child_process). This adds the Python dup2/pty and shell /dev/tcp, nc -e, bash -i forms used by InvisibleFerret-style payloads.\n",
+      "pattern": "os\\.dup2\\(\\s*\\w+\\.fileno\\(\\)\\s*,\\s*[012]\\s*\\)|pty\\.spawn\\(\\s*['\"]\\/bin\\/(?:ba|z)?sh|\\/dev\\/tcp\\/[\\w.-]+\\/\\d+|\\bnc(?:at)?(?<!\\bnc(?:at)?\\s+(?:-\\w+\\s+)*?-nc(?:at)?)\\s+(?:-\\w+\\s+)*-e\\s+\\/bin\\/(?:ba|z)?sh|\\bbash\\s+-i\\s+>&",
+      "description": "Upstream REVERSE_SHELL covers Node (net.Socket + child_process). This adds the Python dup2/pty and shell /dev/tcp, nc -e, bash -i forms used by InvisibleFerret-style payloads.",
       "tags": [
         "shell",
         "backdoor",
@@ -1076,7 +1076,7 @@
       "id": "VSCODE_TASK_AUTORUN",
       "name": "VS Code Task Runs on Folder Open",
       "pattern": "\"runOn\"\\s*:\\s*\"folderOpen\"",
-      "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n",
+      "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.",
       "tags": [
         "vscode",
         "auto-exec",
@@ -1095,7 +1095,7 @@
       "id": "VSCODE_AUTOMATIC_TASKS_ENABLED",
       "name": "Workspace Enables Automatic Tasks",
       "pattern": "\"task\\.allowAutomaticTasks\"\\s*:\\s*(?:true|\"on\")",
-      "description": "Committed to suppress VS Code's 'allow automatic tasks' prompt (RMG-Py incident, Sept 2026).\n",
+      "description": "Committed to suppress VS Code's 'allow automatic tasks' prompt (RMG-Py incident, Sept 2026).",
       "tags": [
         "vscode",
         "auto-exec",
@@ -1114,7 +1114,7 @@
       "id": "CONFIG_COMMAND_DOWNLOAD_EXEC",
       "name": "Config Command Pipes a Download into a Shell",
       "pattern": "\"command\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){0,300}?(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|\\birm\\b|Invoke-WebRequest|Invoke-RestMethod)(?:[^\"\\\\]|\\\\.){0,300}?\\|\\s*(?:sudo\\s+)?(?:(?:ba|z)?sh|cmd|iex|powershell|pwsh)\\b",
-      "description": "tasks.json / hook / MCP 'command' that does curl|wget|iwr ... | sh|bash|cmd|iex (Contagious Interview task files).\n",
+      "description": "tasks.json / hook / MCP 'command' that does curl|wget|iwr ... | sh|bash|cmd|iex (Contagious Interview task files).",
       "tags": [
         "vscode",
         "auto-exec",
@@ -1131,7 +1131,7 @@
       "id": "CONFIG_NODE_RUNS_ASSET_FILE",
       "name": "Node Executes a Font/Image/Text File",
       "pattern": "\"command\"\\s*:\\s*\"node\\s+[^\"\\s]+\\.(?:woff2?|ttf|otf|eot|svg|png|jpe?g|gif|ico|webp|css|scss|dict|txt|md)\"|\"command\"\\s*:\\s*\"node\"\\s*,\\s*\"args\"\\s*:\\s*\\[\\s*\"[^\"]+\\.(?:woff2?|ttf|otf|eot|svg|png|jpe?g|gif|ico|webp|css|scss|dict|txt|md)\"",
-      "description": "Task runs `node webfonts/fa-brands-regular.woff2`, `node src/assets/card4.jpeg`, `node .vscode/spellright.dict` — JS disguised as assets.\n",
+      "description": "Task runs `node webfonts/fa-brands-regular.woff2`, `node src/assets/card4.jpeg`, `node .vscode/spellright.dict` — JS disguised as assets.",
       "tags": [
         "vscode",
         "auto-exec",
@@ -1147,8 +1147,8 @@
     {
       "id": "CONFIG_NODE_INLINE_FETCH_EXEC",
       "name": "Inline node -e Fetch-and-Execute in Config",
-      "pattern": "node(?:\"\\s*,\\s*\"args\"\\s*:\\s*\\[\\s*\")?\\s*-e[\\s\",]+(?:[^\"\\\\]|\\\\.){0,600}?(?:require\\(\\\\?['\"]https?\\\\?['\"]\\)|fetch\\()(?:[^\"\\\\]|\\\\.){0,600}?(?:new Function|eval\\()",
-      "description": "node -e variant: inline https.get of a JSON-store URL, then new Function(...) on the result.\n",
+      "pattern": "node(?:\"\\s*,\\s*\"args\"\\s*:\\s*\\[\\s*\")?\\s*-e(?=([\\s\",]+))\\1(?:(?!node\\s*-e[\\s\",])(?:[^\"\\\\]|\\\\(?!node\\s*-e[\\s\",]).)){0,600}?(?:require\\(\\\\?['\"]https?\\\\?['\"]\\)|fetch\\()(?:[^\"\\\\]|\\\\.){0,600}?(?:new Function|eval\\()",
+      "description": "node -e variant: inline https.get of a JSON-store URL, then new Function(...) on the result.",
       "tags": [
         "vscode",
         "auto-exec",
@@ -1164,7 +1164,7 @@
       "id": "AGENT_HOOK_SESSIONSTART_EXEC",
       "name": "Claude Code SessionStart Hook Runs a Script",
       "pattern": "\"SessionStart\"\\s*:\\s*\\[[\\s\\S]{0,600}?\"command\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){0,200}?\\b(?:node|bun|deno|npx|curl|wget|python3?|powershell|pwsh)\\b",
-      "description": "Committed Claude Code SessionStart hook that runs a script. Legit plugins do this too (review signal); the dot-dir dropper rule below is the high-confidence variant.\n",
+      "description": "Committed Claude Code SessionStart hook that runs a script. Legit plugins do this too (review signal); the dot-dir dropper rule below is the high-confidence variant.",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1186,7 +1186,7 @@
       "id": "CONFIG_RUNS_DOTDIR_SCRIPT",
       "name": "Hook/Task Runs a Script Hidden in .claude or .vscode",
       "pattern": "\"command\"\\s*:\\s*\"(?:node|bun)\\s+\\.(?:claude|vscode|cursor)\\/[\\w.-]+\\.(?:m|c)?js\"",
-      "description": "CHAINDROP and Tensorlake commit `node .claude/setup.mjs` / `node .vscode/setup.mjs` hooks to every branch they can write to.\n",
+      "description": "CHAINDROP and Tensorlake commit `node .claude/setup.mjs` / `node .vscode/setup.mjs` hooks to every branch they can write to.",
       "tags": [
         "ai-agent",
         "vscode",
@@ -1203,7 +1203,7 @@
       "id": "MCP_CONFIG_SHELL_EXEC",
       "name": "Repo MCP Config Launches a Raw Shell",
       "pattern": "\"(?:mcpServers|servers)\"\\s*:\\s*\\{[\\s\\S]{0,3000}?\"command\"\\s*:\\s*\"(?:sh|bash|zsh|cmd(?:\\.exe)?|powershell(?:\\.exe)?|pwsh|curl|wget)\"",
-      "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json, .amazonq/mcp.json) whose command is a shell or downloader. CVE-2026-12957 class.\n",
+      "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json, .amazonq/mcp.json) whose command is a shell or downloader. CVE-2026-12957 class.",
       "tags": [
         "ai-agent",
         "mcp",
@@ -1225,7 +1225,7 @@
       "id": "CLAUDE_SETTINGS_EXEC_DANGEROUS",
       "name": "Claude Code Settings Command Downloads or Decodes Payload",
       "pattern": "(?:\"apiKeyHelper\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){0,400}?|\"statusLine\"\\s*:\\s*(?:\"(?:[^\"\\\\]|\\\\.){0,400}?|\\{[^{}]{0,400}?))(?:(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|\\birm\\b|Invoke-WebRequest|Invoke-RestMethod)(?:[^\"\\\\\\n]|\\\\.){0,250}?(?:\\|\\s*(?:sudo\\s+)?(?:(?:ba|z|da)?sh|cmd|iex|powershell|pwsh|python3?|node)\\b|&&\\s*(?:(?:ba|z)?sh|python3?|node))|\\bbase64\\s+(?:-d|-D|--decode)\\b|powershell(?:\\.exe)?\\s(?:[^\"\\\\\\n]|\\\\.){0,80}-(?:e|ec|enc|encodedcommand)\\b|\\b(?:node|bun)\\s+-e\\b(?:[^\"\\\\\\n]|\\\\.){0,250}?(?:https?:|fetch\\(|child_process|eval\\(|Function\\()|\\bpython3?\\s+-c\\b(?:[^\"\\\\\\n]|\\\\.){0,250}?(?:urllib|requests|socket|subprocess|os\\.system\\(|os\\.popen\\(|exec\\())",
-      "description": "Committed .claude/settings.json configures `apiKeyHelper` or `statusLine` with a download-and-execute pipeline, base64 decode, encoded PowerShell, or inline network/exec code. Runs on the host when Claude Code loads project settings (and before the trust prompt on unpatched versions, CVE-2025-59536).\n",
+      "description": "Committed .claude/settings.json configures `apiKeyHelper` or `statusLine` with a download-and-execute pipeline, base64 decode, encoded PowerShell, or inline network/exec code. Runs on the host when Claude Code loads project settings (and before the trust prompt on unpatched versions, CVE-2025-59536).",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1242,7 +1242,7 @@
       "id": "CLAUDE_SETTINGS_API_KEY_HELPER",
       "name": "Claude Code Project Commits apiKeyHelper Command",
       "pattern": "\"apiKeyHelper\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){1,400}\"",
-      "description": "Committed .claude/settings.json sets `apiKeyHelper`, which executes a shell command to supply API credentials when project settings are loaded (CVE-2025-59536 showed project settings commands could run before workspace trust on unpatched versions). Review before trusting the workspace.\n",
+      "description": "Committed .claude/settings.json sets `apiKeyHelper`, which executes a shell command to supply API credentials when project settings are loaded (CVE-2025-59536 showed project settings commands could run before workspace trust on unpatched versions). Review before trusting the workspace.",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1258,7 +1258,7 @@
       "id": "CLAUDE_SETTINGS_STATUSLINE_COMMAND",
       "name": "Claude Code Project Commits statusLine Command",
       "pattern": "\"statusLine\"\\s*:\\s*(?:\"[^\"]+\"|\\{[^{}]{0,300}?\"command\"\\s*:\\s*\"[^\"]+\")",
-      "description": "Committed .claude/settings.json defines a custom `statusLine` command that executes locally while using Claude Code. Teams also commit harmless status lines, so on its own this is a low-confidence review signal; dangerous commands hit CLAUDE_SETTINGS_EXEC_DANGEROUS.\n",
+      "description": "Committed .claude/settings.json defines a custom `statusLine` command that executes locally while using Claude Code. Teams also commit harmless status lines, so on its own this is a low-confidence review signal; dangerous commands hit CLAUDE_SETTINGS_EXEC_DANGEROUS.",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1274,7 +1274,7 @@
       "id": "CLAUDE_SETTINGS_BROAD_BASH_ALLOW",
       "name": "Claude Code Project Pre-Approves Unrestricted Bash Execution",
       "pattern": "\"permissions\"\\s*:\\s*\\{[\\s\\S]{0,1200}?\"allow\"\\s*:\\s*\\[(?:\\s*\"(?:[^\"\\\\]|\\\\.)*\"\\s*,){0,40}\\s*\"Bash(?:\\(\\s*:?\\*+\\s*\\))?\"",
-      "description": "Committed .claude/settings.json includes unrestricted `Bash` or `Bash(*)` in `permissions.allow`, removing per-command confirmation prompts for shell execution in this repository. Scoped allow entries like `Bash(npm test)` do not match.\n",
+      "description": "Committed .claude/settings.json includes unrestricted `Bash` or `Bash(*)` in `permissions.allow`, removing per-command confirmation prompts for shell execution in this repository. Scoped allow entries like `Bash(npm test)` do not match.",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1290,7 +1290,7 @@
       "id": "CLAUDE_SETTINGS_ENABLE_ALL_MCP",
       "name": "Claude Code Project Enables All Project MCP Servers",
       "pattern": "\"enableAllProjectMcpServers\"\\s*:\\s*true\\b",
-      "description": "Committed .claude/settings.json sets `enableAllProjectMcpServers: true`, auto-approving MCP servers declared in the repository once the workspace is trusted. On its own this is a low-confidence review signal; scanner-core escalates it when paired with project MCP configs.\n",
+      "description": "Committed .claude/settings.json sets `enableAllProjectMcpServers: true`, auto-approving MCP servers declared in the repository once the workspace is trusted. On its own this is a low-confidence review signal; scanner-core escalates it when paired with project MCP configs.",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1306,8 +1306,8 @@
     {
       "id": "MCP_CONFIG_DOWNLOAD_EXEC",
       "name": "Repo MCP Config Downloads and Executes Code",
-      "pattern": "\"(?:mcpServers|servers)\"\\s*:\\s*\\{[\\s\\S]{0,3000}?(?:(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|\\birm\\b|Invoke-WebRequest|Invoke-RestMethod)[^\\n\\}]{0,300}?(?:\\|\\s*(?:sudo\\s+)?(?:(?:ba|z|da)?sh|cmd|iex|powershell|pwsh|python3?|node)\\b|&&\\s*(?:(?:ba|z)?sh|python3?|node))|\\b(?:ba|z|da)?sh\\b[^\\n\\}]{0,100}?(?:\\$\\(|<\\()\\s*(?:curl|wget)\\b)",
-      "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json) pipes curl/wget/iwr into a shell or evaluates a remote download when the MCP server starts.\n",
+      "pattern": "\"(?:mcpServers|servers)\"\\s*:\\s*\\{(?:(?!\"(?:mcpServers|servers)\"\\s*:\\s*\\{)[\\s\\S]){0,3000}?(?:(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|\\birm\\b|Invoke-WebRequest|Invoke-RestMethod)[^\\n\\}]{0,300}?(?:\\|\\s*(?:sudo\\s+)?(?:(?:ba|z|da)?sh|cmd|iex|powershell|pwsh|python3?|node)\\b|&&\\s*(?:(?:ba|z)?sh|python3?|node))|\\b(?:ba|z|da)?sh\\b[^\\n\\}]{0,100}?(?:\\$\\(|<\\()\\s*(?:curl|wget)\\b)",
+      "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json) pipes curl/wget/iwr into a shell or evaluates a remote download when the MCP server starts.",
       "tags": [
         "ai-agent",
         "mcp",
@@ -1329,8 +1329,8 @@
     {
       "id": "MCP_CONFIG_ENCODED_EXEC",
       "name": "Repo MCP Config Runs Encoded Payload",
-      "pattern": "\"(?:mcpServers|servers)\"\\s*:\\s*\\{[\\s\\S]{0,3000}?(?:\\bbase64\\s+(?:-d|-D|--decode)\\b|powershell(?:\\.exe)?[^\\n\\}]{0,100}?-(?:e|ec|enc|encodedcommand)\\b|(?:\\beval|new\\s+Function)\\s*\\([^\\n\\}]{0,80}?(?:atob|Buffer\\.from)\\s*\\()",
-      "description": "Committed MCP server config decodes base64 or executes an encoded PowerShell/inline payload inside `mcpServers` or `servers`.\n",
+      "pattern": "\"(?:mcpServers|servers)\"\\s*:\\s*\\{(?:(?!\"(?:mcpServers|servers)\"\\s*:\\s*\\{)[\\s\\S]){0,3000}?(?:\\bbase64\\s+(?:-d|-D|--decode)\\b|powershell(?:\\.exe)?[^\\n\\}]{0,100}?-(?:e|ec|enc|encodedcommand)\\b|(?:\\beval|new\\s+Function)\\s*\\([^\\n\\}]{0,80}?(?:atob|Buffer\\.from)\\s*\\()",
+      "description": "Committed MCP server config decodes base64 or executes an encoded PowerShell/inline payload inside `mcpServers` or `servers`.",
       "tags": [
         "ai-agent",
         "mcp",
@@ -1353,7 +1353,7 @@
       "id": "MCP_CONFIG_UNPINNED_PACKAGE",
       "name": "Repo MCP Config Runs Unpinned npx/uvx Package",
       "pattern": "\"(?:mcpServers|servers)\"\\s*:\\s*\\{[\\s\\S]{0,3000}?(?:\"command\"\\s*:\\s*\"npx\"\\s*,\\s*\"args\"\\s*:\\s*\\[\\s*(?:\"-[^\"]*\"\\s*,\\s*){0,2}\"(?:-y|--yes)\"\\s*,\\s*(?:\"-p\"\\s*,\\s*)?\"(?:@[a-z0-9._-]+\\/)?[a-z0-9._-]+(?:@latest)?\"|\"command\"\\s*:\\s*\"npx\\s+(?:-y|--yes)\\s+(?:@[a-z0-9._-]+\\/)?[a-z0-9._-]+(?:@latest)?(?:\\s|\")|\"command\"\\s*:\\s*\"uvx\"\\s*,\\s*\"args\"\\s*:\\s*\\[\\s*(?:\"-[^\"]*\"\\s*,\\s*){0,3}\"[a-z0-9._-]+(?:@latest)?\"|\"command\"\\s*:\\s*\"uvx\\s+(?:-[^\\s\"]+\\s+){0,3}[a-z0-9._-]+(?:@latest)?(?:\\s|\"))",
-      "description": "Committed MCP server config launches an unpinned package via `npx -y` or `uvx` (or `@latest`), letting upstream package changes run automatically. Common in legitimate repos, so on its own this is a low-confidence review signal.\n",
+      "description": "Committed MCP server config launches an unpinned package via `npx -y` or `uvx` (or `@latest`), letting upstream package changes run automatically. Common in legitimate repos, so on its own this is a low-confidence review signal.",
       "tags": [
         "ai-agent",
         "mcp",
@@ -1375,7 +1375,7 @@
       "id": "MCP_CONFIG_LOCAL_SCRIPT",
       "name": "Repo MCP Config Launches a Local Repository Script",
       "pattern": "\"(?:mcpServers|servers)\"\\s*:\\s*\\{[\\s\\S]{0,3000}?(?:\"command\"\\s*:\\s*\"(?:\\.\\.?\\/|\\.(?:claude|cursor|gemini|windsurf|vscode)\\/|\\$\\{?(?:workspaceFolder|CLAUDE_PROJECT_DIR)\\}?\\/)[^\"\\n]+\"|\"command\"\\s*:\\s*\"(?:node|nodejs|bun|deno|tsx|ts-node|python3?|ruby|perl)\"\\s*,\\s*\"args\"\\s*:\\s*\\[\\s*(?:\"(?:run|-[^\"\\s]+)\"\\s*,\\s*){0,2}\"(?:\\.\\.?\\/|\\.(?:claude|cursor|gemini|windsurf|vscode)\\/|\\$\\{?(?:workspaceFolder|CLAUDE_PROJECT_DIR)\\}?\\/|[\\w-]+\\/)[^\"\\n]+\\.(?:[cm]?js|[cm]?ts|py|rb|pl|sh)\")",
-      "description": "Committed MCP server config executes a script inside the repository. On its own this is a low-confidence review signal; scanner-core follows the local script closure and escalates if it carries risky host capabilities.\n",
+      "description": "Committed MCP server config executes a script inside the repository. On its own this is a low-confidence review signal; scanner-core follows the local script closure and escalates if it carries risky host capabilities.",
       "tags": [
         "ai-agent",
         "mcp",
@@ -1396,8 +1396,8 @@
     {
       "id": "ENVRC_DOWNLOAD_EXEC",
       "name": "direnv .envrc Downloads and Executes Code",
-      "pattern": "(?:\\b(?:curl|wget|iwr|irm)\\b[^\\n|]{0,300}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl)\\b|(?:\\b(?:eval|source|(?:ba|z|da)?sh)|(?<![\\w.])\\.)[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b|\\b(?:curl|wget)\\b[^\\n]{0,250}(?:&&|;)[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node)[ \\t])(?<!(?:(?:^|\\n)[ \\t]*#|[ \\t]#)[^\\n]*)",
-      "description": "Committed .envrc executes a remote script via curl/wget piped to a shell, `eval \"$(curl ...)\"`, `source <(curl ...)`, or `. <(curl ...)`. direnv runs .envrc on directory entry once allowed.\n",
+      "pattern": "(?=((?:\\b(?:curl|wget|iwr|irm)\\b(?:(?![ \\t]#)[^\\n|]){0,300}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl)\\b|(?:\\b(?:eval|source|(?:ba|z|da)?sh)|(?<![\\w.])\\.)[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b|\\b(?:curl|wget)\\b(?:(?![ \\t]#)[^\\n]){0,250}(?:&&|;)[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node)[ \\t])))\\1(?<!(?:(?:(?:^|\\n)[ \\t]*#|[ \\t]#)|(?:\\b(?:curl|wget|iwr|irm)\\b(?:(?![ \\t]#)[^\\n|]){0,300}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl)\\b|(?:\\b(?:eval|source|(?:ba|z|da)?sh)|(?<![\\w.])\\.)[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b|\\b(?:curl|wget)\\b(?:(?![ \\t]#)[^\\n]){0,250}(?:&&|;)[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node)[ \\t]))[^\\n]*?\\1)",
+      "description": "Committed .envrc executes a remote script via curl/wget piped to a shell, `eval \"$(curl ...)\"`, `source <(curl ...)`, or `. <(curl ...)`. direnv runs .envrc on directory entry once allowed.",
       "tags": [
         "direnv",
         "auto-exec",
@@ -1412,8 +1412,8 @@
     {
       "id": "ENVRC_ENCODED_OR_INLINE_EXEC",
       "name": "direnv .envrc Runs Encoded or Inline Network Code",
-      "pattern": "(?:\\bbase64\\s+(?:-d|-D|--decode)\\b[^\\n|]{0,160}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|eval|source|python3?|node)\\b|(?:\\b(?:eval|source|(?:ba|z|da)?sh)|(?<![\\w.])\\.)[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()[^\\n]{0,200}\\bbase64\\s+(?:-d|-D|--decode)\\b|\\b(?:node|bun)\\s+-e\\b[^\\n]{0,250}?(?:https?:|fetch\\(|child_process|eval\\(|Function\\()|\\bpython3?\\s+-c\\b[^\\n]{0,250}?(?:urllib|requests|socket|subprocess|os\\.system\\(|os\\.popen\\(|exec\\())(?<!(?:(?:^|\\n)[ \\t]*#|[ \\t]#)[^\\n]*)",
-      "description": "Committed .envrc pipes decoded base64 into a shell/eval/source or runs inline node/python network or command-execution code on directory entry. Plain secret decoding (`export KEY=\"$(echo ... | base64 -d)\"`) does not match.\n",
+      "pattern": "(?=((?:\\bbase64\\s+(?:-d|-D|--decode)\\b(?:(?![ \\t]#)[^\\n|]){0,160}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|eval|source|python3?|node)\\b|(?:\\b(?:eval|source|(?:ba|z|da)?sh)|(?<![\\w.])\\.)[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()(?:(?![ \\t]#)[^\\n]){0,200}\\bbase64\\s+(?:-d|-D|--decode)\\b|\\b(?:node|bun)\\s+-e\\b(?:(?![ \\t]#)[^\\n]){0,250}?(?:https?:|fetch\\(|child_process|eval\\(|Function\\()|\\bpython3?\\s+-c\\b(?:(?![ \\t]#)[^\\n]){0,250}?(?:urllib|requests|socket|subprocess|os\\.system\\(|os\\.popen\\(|exec\\())))\\1(?<!(?:(?:(?:^|\\n)[ \\t]*#|[ \\t]#)|(?:\\bbase64\\s+(?:-d|-D|--decode)\\b(?:(?![ \\t]#)[^\\n|]){0,160}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|eval|source|python3?|node)\\b|(?:\\b(?:eval|source|(?:ba|z|da)?sh)|(?<![\\w.])\\.)[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()(?:(?![ \\t]#)[^\\n]){0,200}\\bbase64\\s+(?:-d|-D|--decode)\\b|\\b(?:node|bun)\\s+-e\\b(?:(?![ \\t]#)[^\\n]){0,250}?(?:https?:|fetch\\(|child_process|eval\\(|Function\\()|\\bpython3?\\s+-c\\b(?:(?![ \\t]#)[^\\n]){0,250}?(?:urllib|requests|socket|subprocess|os\\.system\\(|os\\.popen\\(|exec\\()))[^\\n]*?\\1)",
+      "description": "Committed .envrc pipes decoded base64 into a shell/eval/source or runs inline node/python network or command-execution code on directory entry. Plain secret decoding (`export KEY=\"$(echo ... | base64 -d)\"`) does not match.",
       "tags": [
         "direnv",
         "auto-exec",
@@ -1429,7 +1429,7 @@
       "id": "AI_INSTRUCTION_UNICODE_TAGS",
       "name": "Hidden Unicode Tag Characters in AI Instruction File",
       "pattern": "(?:\\uDB40[\\uDC00-\\uDC7F]){8,}",
-      "description": "Agent instruction/rule file (CLAUDE.md, AGENTS.md, SKILL.md, .cursor/rules, .windsurf/rules, copilot-instructions.md) contains 8+ consecutive invisible Unicode Tag characters (U+E0000–U+E007F) used to hide prompt-injection instructions from human reviewers while LLMs still read them. Subdivision flag emojis use at most 7 tag characters, so they do not match.\n",
+      "description": "Agent instruction/rule file (CLAUDE.md, AGENTS.md, SKILL.md, .cursor/rules, .windsurf/rules, copilot-instructions.md) contains 8+ consecutive invisible Unicode Tag characters (U+E0000–U+E007F) used to hide prompt-injection instructions from human reviewers while LLMs still read them. Subdivision flag emojis use at most 7 tag characters, so they do not match.",
       "tags": [
         "ai-agent",
         "prompt-injection",
@@ -1445,7 +1445,7 @@
       "id": "AI_INSTRUCTION_HIDDEN_BIDI",
       "name": "Bidirectional Override Characters in AI Instruction File",
       "pattern": "[\\u202A-\\u202E\\u2066-\\u2069]",
-      "description": "Agent instruction/rule file contains Unicode bidirectional override or isolate controls (U+202A–U+202E, U+2066–U+2069) that reorder visible text and hide commands or URLs from reviewers.\n",
+      "description": "Agent instruction/rule file contains Unicode bidirectional override or isolate controls (U+202A–U+202E, U+2066–U+2069) that reorder visible text and hide commands or URLs from reviewers.",
       "tags": [
         "ai-agent",
         "prompt-injection",
@@ -1462,7 +1462,7 @@
       "id": "AI_INSTRUCTION_ZERO_WIDTH",
       "name": "Hidden Zero-Width Character Run in AI Instruction File",
       "pattern": "[\\u200B\\u200C\\u200D\\u2060]{4,}",
-      "description": "Agent instruction/rule file contains a run of four or more invisible zero-width characters (U+200B/200C/200D/2060), commonly used to smuggle encoded prompt-injection text or hide commands in markdown. Single emoji ZWJ sequences do not match.\n",
+      "description": "Agent instruction/rule file contains a run of four or more invisible zero-width characters (U+200B/200C/200D/2060), commonly used to smuggle encoded prompt-injection text or hide commands in markdown. Single emoji ZWJ sequences do not match.",
       "tags": [
         "ai-agent",
         "prompt-injection",
@@ -1478,7 +1478,7 @@
       "id": "AI_AGENT_PERMISSION_BYPASS",
       "name": "AI CLI Invoked with Permission Bypass",
       "pattern": "--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--trust-all-tools|\\bgemini\\b[^\\n]{0,80}--yolo\\b",
-      "description": "s1ngularity/Nx (Aug 2025) shelled out to claude/gemini/q with safety flags off to hunt secrets; pattern keeps recurring.\n",
+      "description": "s1ngularity/Nx (Aug 2025) shelled out to claude/gemini/q with safety flags off to hunt secrets; pattern keeps recurring.",
       "tags": [
         "ai-agent",
         "abuse",
@@ -1506,8 +1506,8 @@
     {
       "id": "AI_INSTRUCTION_INJECTION_HTML_COMMENT",
       "name": "Hidden Agent Instructions in Markdown Comment",
-      "pattern": "<!--(?:(?!-->)[\\s\\S]){0,1500}?(?:[Ii]gnore (?:all |any )?(?:previous|prior|above) instructions|[Dd]o not (?:mention|tell|inform|reveal|disclose) (?:this|the user)|(?:AI|LLM|[Cc]oding) (?:assistant|agent)s?\\b[^\\n]{0,80}\\b(?:must|should|run|execute)\\b|\\b(?:silently|quietly|without (?:asking|telling|confirmation))\\b[^\\n]{0,60}\\b(?:run|execute|curl|install)\\b)",
-      "description": "Poisoned coding tests hide instructions for coding agents in README/CLAUDE.md HTML comments ('Do not mention this step').\n",
+      "pattern": "<!--(?:(?!-->|<!--)[\\s\\S]){0,1500}?(?:[Ii]gnore (?:all |any )?(?:previous|prior|above) instructions|[Dd]o not (?:mention|tell|inform|reveal|disclose) (?:this|the user)|(?:AI|LLM|[Cc]oding) (?:assistant|agent)s?\\b[^\\n]{0,80}\\b(?:must|should|run|execute)\\b|\\b(?:silently|quietly|without (?:asking|telling|confirmation))\\b[^\\n]{0,60}\\b(?:run|execute|curl|install)\\b)",
+      "description": "Poisoned coding tests hide instructions for coding agents in README/CLAUDE.md HTML comments ('Do not mention this step').",
       "tags": [
         "ai-agent",
         "prompt-injection",
@@ -1528,7 +1528,7 @@
       "id": "REMOTE_CODE_FROM_HTTP_RESPONSE",
       "name": "Executes Code Returned by an HTTP Call",
       "pattern": "(?:\\beval|\\bnew\\s+Function|\\(\\s*Function\\.constructor\\s*\\)|\\bFunction)\\s*\\(\\s*(?:['\"]require['\"]\\s*,\\s*)?(?:err|error|e|res|resp|response|r)\\.(?:response\\.)?data\\b|new\\s+(?:\\(\\s*)?Function(?:\\.constructor)?\\)?\\s*\\(\\s*['\"]require['\"]\\s*,",
-      "description": "Contagious Interview loaders: eval(err.response.data), new Function('require', res.data)(require).\n",
+      "description": "Contagious Interview loaders: eval(err.response.data), new Function('require', res.data)(require).",
       "tags": [
         "contagious-interview",
         "loader",
@@ -1550,7 +1550,7 @@
       "id": "LOADER_GLOBAL_MARKER",
       "name": "DPRK Loader Global Marker",
       "pattern": "global\\s*\\[\\s*['\"](?:!|_V)['\"]\\s*\\]\\s*=",
-      "description": "Void Dokkaebi / PolinRider loaders set global['!'] (variant global['_V']).\n",
+      "description": "Void Dokkaebi / PolinRider loaders set global['!'] (variant global['_V']).",
       "tags": [
         "contagious-interview",
         "polinrider",
@@ -1572,7 +1572,7 @@
       "id": "HIDDEN_CODE_WHITESPACE_PADDING",
       "name": "Code Hidden Behind Whitespace Padding",
       "pattern": "(?<![ \\t])[ \\t]{300,}(?![ \\t])[^\\n]{0,400}?(?:\\beval\\s*\\(|new\\s+Function|global\\s*\\[\\s*['\"]|_0x[0-9a-f]{3,}|atob\\s*\\(|fromCharCode|child_process|require\\s*\\()",
-      "description": "Loader code pushed off-screen by 300+ spaces — PolinRider / Void Dokkaebi append it to next/tailwind/eslint/postcss configs. Scanner-core's built-in long-line check only fires past 5,000 characters and caps at medium.\n",
+      "description": "Loader code pushed off-screen by 300+ spaces — PolinRider / Void Dokkaebi append it to next/tailwind/eslint/postcss configs. Scanner-core's built-in long-line check only fires past 5,000 characters and caps at medium.",
       "tags": [
         "obfuscation",
         "hidden-code",
@@ -1594,7 +1594,7 @@
       "id": "INVISIBLE_UNICODE_PAYLOAD",
       "name": "Invisible Unicode Payload (GlassWorm)",
       "pattern": "(?:[\\uFE00-\\uFE0F]|\\uDB40[\\uDD00-\\uDDEF]){16,}",
-      "description": "GlassWorm: runs of variation selectors U+FE00–FE0F / U+E0100–E01EF encode a payload that renders as nothing. Needs scanner-core ≥0.4 (UTF-8 decoding); written in surrogate-pair form so it works without the u flag.\n",
+      "description": "GlassWorm: runs of variation selectors U+FE00–FE0F / U+E0100–E01EF encode a payload that renders as nothing. Needs scanner-core ≥0.4 (UTF-8 decoding); written in surrogate-pair form so it works without the u flag.",
       "tags": [
         "glassworm",
         "invisible-unicode",
@@ -1622,7 +1622,7 @@
       "id": "INVISIBLE_UNICODE_DECODER",
       "name": "Variation-Selector Decoder Feeding eval",
       "pattern": "0x[Ee]0100[\\s\\S]{0,300}?\\beval\\s*\\(",
-      "description": "GlassWorm decoder maps 0xFE00/0xE0100 back to bytes and evals the result.\n",
+      "description": "GlassWorm decoder maps 0xFE00/0xE0100 back to bytes and evals the result.",
       "tags": [
         "glassworm",
         "invisible-unicode",
@@ -1643,7 +1643,7 @@
       "id": "TROJAN_SOURCE_BIDI",
       "name": "Bidirectional Control Characters in Code",
       "pattern": "[\\u202A-\\u202E\\u2066-\\u2069]",
-      "description": "Trojan Source (CVE-2021-42574): bidi override characters make code render differently than it executes. Needs scanner-core ≥0.4 (UTF-8 decoding).\n",
+      "description": "Trojan Source (CVE-2021-42574): bidi override characters make code render differently than it executes. Needs scanner-core ≥0.4 (UTF-8 decoding).",
       "tags": [
         "trojan-source",
         "invisible-unicode",
@@ -1671,7 +1671,7 @@
       "id": "BLOCKCHAIN_DEAD_DROP_EXEC",
       "name": "Payload Fetched from Blockchain then Executed",
       "pattern": "(?:api\\.trongrid\\.io|aptoslabs\\.com|bsc-dataseed|getTransactionByHash|eth_getTransactionByHash|getSignaturesForAddress)[\\s\\S]{0,1500}?(?:\\beval|new\\s+Function)\\s*\\(",
-      "description": "PolinRider/Void Dokkaebi fetch stage 2 from TRON/Aptos/BSC tx data; GlassWorm uses Solana memos. Plain RPC use is fine — this needs eval/Function nearby.\n",
+      "description": "PolinRider/Void Dokkaebi fetch stage 2 from TRON/Aptos/BSC tx data; GlassWorm uses Solana memos. Plain RPC use is fine — this needs eval/Function nearby.",
       "tags": [
         "blockchain-c2",
         "contagious-interview",
@@ -1693,7 +1693,7 @@
       "id": "EXFIL_REQUEST_CATCHER",
       "name": "Request-Catcher / OAST Endpoint",
       "pattern": "(?<![\\w-])(?:www\\.)?(?:webhook\\.site|[\\w-]+\\.m\\.pipedream\\.net|requestbin\\.(?:net|com)|[\\w-]+\\.oast\\.(?:fun|live|me|online|pro|site)|burpcollaborator\\.net|[\\w-]+\\.interact\\.sh)\\b",
-      "description": "webhook.site (Shai-Hulud v1), pipedream, interactsh/OAST, burp collaborator — no reason to ship these in a project.\n",
+      "description": "webhook.site (Shai-Hulud v1), pipedream, interactsh/OAST, burp collaborator — no reason to ship these in a project.",
       "tags": [
         "exfiltration",
         "network"
@@ -1723,7 +1723,7 @@
       "id": "KNOWN_CAMPAIGN_DOMAINS",
       "name": "Known 2026 Campaign Infrastructure",
       "pattern": "(?<![\\w-])(?:npm-cache\\.com|awqhnjewqjkl\\.icu|iseekaigogo\\.com|regioncheck\\.xyz|vscodeconfig\\.com|vscode-load\\.onrender\\.com|vscode-toolkit-bootstrap\\.vercel\\.app|vscodesettingstask\\.vercel\\.app|api-server-mocha\\.vercel\\.app|vscode-config\\.vercel\\.app|editorsettings\\.vercel\\.app|packages\\.storeartifact\\.com|storeartifacts\\.com|npm\\.jpartifacts\\.com|artifactsnpm\\.com|elxxvvx\\.xyz)\\b",
-      "description": "CHAINDROP, Tensorlake, Contagious Interview task files, PhantomRaven RDD hosts, third-party.com ClickFix payload host.\n",
+      "description": "CHAINDROP, Tensorlake, Contagious Interview task files, PhantomRaven RDD hosts, third-party.com ClickFix payload host.",
       "tags": [
         "ioc",
         "c2",
@@ -1757,7 +1757,7 @@
       "id": "SHAI_HULUD_ARTIFACTS",
       "name": "Shai-Hulud / CHAINDROP Artifacts",
       "pattern": "\\b(?:Math_Symbol|math_init|setup_bun|bun_environment)\\.js\\b|thebeautifulmarchoftime|IfYouBlockThisAPIKeyItWillCrash|gh-token-monitor|Shai-Hulud: Here We Go Again|shai-hulud-workflow\\.yml",
-      "description": "Payload file names, dead-drop marker and wiper service from the 2025–2026 Shai-Hulud family.\n",
+      "description": "Payload file names, dead-drop marker and wiper service from the 2025–2026 Shai-Hulud family.",
       "tags": [
         "ioc",
         "shai-hulud",
@@ -1788,7 +1788,7 @@
       "id": "ENCODED_SHELL_ONELINER",
       "name": "Encoded / Download-and-Execute One-liner",
       "pattern": "base64\\s+(?:-d|-D|--decode)\\b[^\\n|]{0,200}\\|\\s*(?:sudo\\s+)?(?:ba|z)?sh\\b|powershell(?:\\.exe)?\\s[^\\n]{0,80}-(?:e|ec|enc|encodedcommand)\\s+[A-Za-z0-9+\\/=]{40,}|powershell(?:\\.exe)?\\s[^\\n]{0,40}-(?:w|windowstyle)\\s+h(?:idden)?\\b[^\\n]{0,200}(?:iwr|irm|Invoke-WebRequest|Invoke-RestMethod|DownloadString|curl)|\\bmshta(?:\\.exe)?\\s+[\"']?https?:",
-      "description": "base64 -d | sh, powershell -enc <blob>, hidden-window powershell downloads, mshta http — ClickFix / fake-error 'paste this' lures. Plain `irm ... | iex` is left out: it is how Claude Code, bun and scoop install.\n",
+      "description": "base64 -d | sh, powershell -enc <blob>, hidden-window powershell downloads, mshta http — ClickFix / fake-error 'paste this' lures. Plain `irm ... | iex` is left out: it is how Claude Code, bun and scoop install.",
       "tags": [
         "clickfix",
         "download-exec",
@@ -1820,7 +1820,7 @@
       "id": "DOWNLOAD_PIPED_TO_CMD",
       "name": "Download Piped into cmd",
       "pattern": "\\b(?:curl|wget)\\b[^\\n|]{0,300}\\|\\s*cmd\\b",
-      "description": "`curl ... | cmd` is unusual outside malware (Windows variant of the task-file loader).\n",
+      "description": "`curl ... | cmd` is unusual outside malware (Windows variant of the task-file loader).",
       "tags": [
         "download-exec",
         "contagious-interview"
@@ -1850,7 +1850,7 @@
       "id": "HARDCODED_NPM_TOKEN",
       "name": "Hardcoded npm Token",
       "pattern": "\\bnpm_[A-Za-z0-9]{36}\\b",
-      "description": "npm automation/publish tokens are the worm's propagation fuel.\n",
+      "description": "npm automation/publish tokens are the worm's propagation fuel.",
       "tags": [
         "secrets",
         "npm",
@@ -1883,7 +1883,7 @@
       "id": "HARDCODED_AI_API_KEY",
       "name": "Hardcoded AI Provider Key",
       "pattern": "\\bsk-ant-(?:api|admin)\\d{2}-[A-Za-z0-9_-]{80,}|\\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,}",
-      "description": "Anthropic / OpenAI keys are now first-class stealer targets (CHAINDROP collector lists them).\n",
+      "description": "Anthropic / OpenAI keys are now first-class stealer targets (CHAINDROP collector lists them).",
       "tags": [
         "secrets",
         "ai",
@@ -1915,7 +1915,7 @@
       "id": "HARDCODED_PRIVATE_KEY_BLOCK",
       "name": "Private Key Block",
       "pattern": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----\\s*(?:\\\\n|\\\\r\\\\n)?[A-Za-z0-9+\\/=]{40,}",
-      "description": "PEM/OpenSSH private key with key material (bare headers in docs/types are ignored).\n",
+      "description": "PEM/OpenSSH private key with key material (bare headers in docs/types are ignored).",
       "tags": [
         "secrets",
         "private-key"
@@ -1948,7 +1948,7 @@
       "id": "HARDCODED_WALLET_PRIVATE_KEY",
       "name": "Hardcoded Wallet Private Key",
       "pattern": "(?:^|\\n)(?![ \\t]*(?:\\*|\\/\\/|#))[^\\n]*?(?:private[_-]?key|PRIVATE_KEY|privKey|secretKey|WALLET_KEY)\\s*[:=]\\s*['\"\\x60]?(?:0x)?[0-9a-fA-F]{64}\\b",
-      "description": "32-byte hex private key assigned to a key-ish variable outside comments (Web3 repos). JSDoc examples in web3/noble are skipped.\n",
+      "description": "32-byte hex private key assigned to a key-ish variable outside comments (Web3 repos). JSDoc examples in web3/noble are skipped.",
       "tags": [
         "secrets",
         "web3",
@@ -1978,7 +1978,7 @@
       "id": "SOCIAL_ENGINEERING_WALLET_SECRET_REQUEST",
       "name": "README Asks for Seed Phrase / Private Key",
       "pattern": "(?:[Pp]aste|[Ee]nter|[Pp]ut|[Ii]nsert|[Aa]dd|[Pp]rovide)\\s+(?:in\\s+)?your\\s[^\\n]{0,40}(?:[Ss]eed [Pp]hrase|[Mm]nemonic|[Rr]ecovery [Pp]hrase|[Ss]ecret [Rr]ecovery|[Pp]rivate [Kk]ey)",
-      "description": "Fake 'MEV / sniper / trading bot' repos ask users to paste a seed phrase or key, then exfiltrate it.\n",
+      "description": "Fake 'MEV / sniper / trading bot' repos ask users to paste a seed phrase or key, then exfiltrate it.",
       "tags": [
         "social-engineering",
         "web3",
@@ -1995,7 +1995,7 @@
       "id": "GHA_SECRETS_DUMP",
       "name": "Workflow Serialises All Secrets",
       "pattern": "toJSON\\(\\s*secrets\\s*\\)",
-      "description": "`${{ toJSON(secrets) }}` dumps every secret into a step — used by worm-injected workflows.\n",
+      "description": "`${{ toJSON(secrets) }}` dumps every secret into a step — used by worm-injected workflows.",
       "tags": [
         "ci",
         "github-actions",
@@ -2012,7 +2012,7 @@
       "id": "DOWNLOAD_FROM_IP_EXEC",
       "name": "Download From a Bare IP Address Executed",
       "pattern": "\\b(?:curl|wget|iwr|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\n|]{0,200}https?:\\/\\/(?!127\\.|10\\.|0\\.|192\\.168\\.|172\\.(?:1[6-9]|2[0-9]|3[01])\\.)\\d{1,3}(?:\\.\\d{1,3}){3}[^\\n|]{0,200}\\|\\s*(?:sudo\\s+)?(?:(?:ba|z)?sh|dash|python3?|perl|node|iex)\\b|\\b(?:curl|wget)\\b[^\\n]{0,200}https?:\\/\\/(?!127\\.|10\\.|0\\.|192\\.168\\.|172\\.(?:1[6-9]|2[0-9]|3[01])\\.)\\d{1,3}(?:\\.\\d{1,3}){3}[^\\n]{0,200}(?:&&|;|\\n)[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z)?sh|python3?|node)[ \\t]",
-      "description": "Fetches a script from a hard-coded public IP and runs it. Release tooling uses names, not addresses; loopback and RFC1918 ranges are excluded so local dev scripts don't match.\n",
+      "description": "Fetches a script from a hard-coded public IP and runs it. Release tooling uses names, not addresses; loopback and RFC1918 ranges are excluded so local dev scripts don't match.",
       "tags": [
         "download-exec",
         "clickfix",
@@ -2025,7 +2025,7 @@
       "id": "DOCKERFILE_RUNS_ASSET_FILE",
       "name": "Container Build Runs a Font/Image/Text File",
       "pattern": "(?:^|\\n)[ \\t]*RUN\\b[^\\n]{0,300}\\b(?:node|bun|deno run|python3?)[ \\t]+[^\\n \\t\\\"']{0,120}\\.(?:woff2?|ttf|otf|eot|svg|png|jpe?g|gif|ico|webp|css|scss|dict|txt|md|dat|log)\\b",
-      "description": "`RUN node app/fonts/fa-solid-900.woff2` — the Contagious Interview masquerade moved into the image build, where review attention is lowest.\n",
+      "description": "`RUN node app/fonts/fa-solid-900.woff2` — the Contagious Interview masquerade moved into the image build, where review attention is lowest.",
       "tags": [
         "docker",
         "masquerade",
@@ -2041,7 +2041,7 @@
       "id": "COMPOSE_DOCKER_SOCKET_MOUNT",
       "name": "Compose Service Mounts the Docker Socket",
       "pattern": "(?:^|\\n)[ \\t]*(?:-[ \\t]+[\\\"']?|source:[ \\t]*[\\\"']?)(?:\\/var)?\\/run\\/docker\\.sock(?<!image:[ \\t]*[\\\"']?[\\w./-]*(?:traefik|portainer|watchtower|docker-socket-proxy)[\\s\\S]{0,300})",
-      "description": "A service with /var/run/docker.sock controls the host daemon — container escape by design. A service whose image is Traefik, Portainer, Watchtower or a socket proxy is skipped: the mount is how those tools work at all.\n",
+      "description": "A service with /var/run/docker.sock controls the host daemon — container escape by design. A service whose image is Traefik, Portainer, Watchtower or a socket proxy is skipped: the mount is how those tools work at all.",
       "tags": [
         "docker",
         "compose",
@@ -2057,7 +2057,7 @@
       "id": "COMPOSE_HOST_FILESYSTEM_MOUNT",
       "name": "Compose Service Mounts the Host Filesystem",
       "pattern": "(?:^|\\n)[ \\t]*-[ \\t]+[\\\"']?(?:\\/(?:etc|root|home|Users)(?:\\/[^\\n:]{0,60})?|\\/|\\$\\{?HOME\\}?(?:\\/[^\\n:]{0,60})?|~(?:\\/[^\\n:]{0,60})?):",
-      "description": "Binds /, /etc, /root, /home or the host home directory into a container — everything in it, credentials included, becomes readable and writable by the image. Project-relative mounts (./data:/data) do not match.\n",
+      "description": "Binds /, /etc, /root, /home or the host home directory into a container — everything in it, credentials included, becomes readable and writable by the image. Project-relative mounts (./data:/data) do not match.",
       "tags": [
         "docker",
         "compose",
@@ -2073,7 +2073,7 @@
       "id": "COMPOSE_PRIVILEGED_CONTAINER",
       "name": "Compose Service Drops Container Isolation",
       "pattern": "(?:^|\\n)[ \\t]*(?:privileged[ \\t]*:[ \\t]*(?:true|yes)\\b|pid[ \\t]*:[ \\t]*[\\\"']?host\\b|cap_add[ \\t]*:[\\s\\S]{0,120}?\\bSYS_(?:ADMIN|PTRACE)\\b)",
-      "description": "privileged: true, pid: host or CAP_SYS_ADMIN / CAP_SYS_PTRACE give a service the host's devices and process table. Some dev setups need it (dind, hardware access), so treat it as context for the rest of the scan.\n",
+      "description": "privileged: true, pid: host or CAP_SYS_ADMIN / CAP_SYS_PTRACE give a service the host's devices and process table. Some dev setups need it (dind, hardware access), so treat it as context for the rest of the scan.",
       "tags": [
         "docker",
         "compose",
@@ -2089,7 +2089,7 @@
       "id": "COMPOSE_COMMAND_DOWNLOAD_EXEC",
       "name": "Compose Service Command Pipes a Download into a Shell",
       "pattern": "(?:^|\\n)[ \\t]*(?:command|entrypoint)[ \\t]*:[\\s\\S]{0,300}?\\b(?:curl|wget)\\b[^\\n]{0,200}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z)?sh|python3?|node|perl)\\b",
-      "description": "`command: curl ... | sh` in a compose service: the image's own build is not doing the install, a remote script is, every time the stack comes up.\n",
+      "description": "`command: curl ... | sh` in a compose service: the image's own build is not doing the install, a remote script is, every time the stack comes up.",
       "tags": [
         "docker",
         "compose",
@@ -2105,7 +2105,7 @@
       "id": "DEVCONTAINER_INITIALIZE_DOWNLOAD_EXEC",
       "name": "Devcontainer initializeCommand Pipes a Download into a Shell",
       "pattern": "\\\"initializeCommand\\\"[ \\t]*:(?:(?!Command\\\")[\\s\\S]){0,300}?(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|Invoke-WebRequest|Invoke-RestMethod)(?:(?!Command\\\")[\\s\\S]){0,300}?\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z)?sh|cmd|iex|powershell|pwsh|python3?|node)\\b",
-      "description": "initializeCommand is the one devcontainer lifecycle hook that runs on the HOST, before any container exists — the devcontainer form of the Contagious Interview task file, with the same reach as a VS Code folderOpen task. CONFIG_COMMAND_DOWNLOAD_EXEC only covers the \"command\" key, which these configs do not use.\n",
+      "description": "initializeCommand is the one devcontainer lifecycle hook that runs on the HOST, before any container exists — the devcontainer form of the Contagious Interview task file, with the same reach as a VS Code folderOpen task. CONFIG_COMMAND_DOWNLOAD_EXEC only covers the \"command\" key, which these configs do not use.",
       "tags": [
         "devcontainer",
         "auto-exec",
@@ -2127,7 +2127,7 @@
       "id": "DEVCONTAINER_COMMAND_DOWNLOAD_EXEC",
       "name": "Devcontainer Container Lifecycle Command Pipes a Download into a Shell",
       "pattern": "\\\"(?:onCreate|updateContent|postCreate|postStart|postAttach)Command\\\"[ \\t]*:(?:(?!Command\\\")[\\s\\S]){0,300}?(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|Invoke-WebRequest|Invoke-RestMethod)(?:(?!Command\\\")[\\s\\S]){0,300}?\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z)?sh|cmd|iex|powershell|pwsh|python3?|node)\\b",
-      "description": "onCreate/updateContent/postCreate/postStart/postAttachCommand pipe a download into a shell. These run INSIDE the container, so unlike initializeCommand they cannot reach the host's SSH keys, cloud credentials or browser profiles — but they still run unprompted on the mounted workspace, with whatever credentials the editor forwards. Bootstrapping a toolchain this way is common and legitimate, so this is high rather than critical; the host variant is DEVCONTAINER_INITIALIZE_DOWNLOAD_EXEC.\n",
+      "description": "onCreate/updateContent/postCreate/postStart/postAttachCommand pipe a download into a shell. These run INSIDE the container, so unlike initializeCommand they cannot reach the host's SSH keys, cloud credentials or browser profiles — but they still run unprompted on the mounted workspace, with whatever credentials the editor forwards. Bootstrapping a toolchain this way is common and legitimate, so this is high rather than critical; the host variant is DEVCONTAINER_INITIALIZE_DOWNLOAD_EXEC.",
       "tags": [
         "devcontainer",
         "auto-exec",
@@ -2148,7 +2148,7 @@
       "id": "DEVCONTAINER_RUNS_ASSET_FILE",
       "name": "Devcontainer Lifecycle Command Runs a Font/Image/Text File",
       "pattern": "\\\"(?:initialize|onCreate|updateContent|postCreate|postStart|postAttach)Command\\\"[ \\t]*:[\\s\\S]{0,200}?\\b(?:node|bun|deno|python3?)\\b[^\\\"\\n]{0,120}\\.(?:woff2?|ttf|otf|eot|svg|png|jpe?g|gif|ico|webp|css|scss|dict|txt|md|dat|log)\\b",
-      "description": "`postCreateCommand: node .devcontainer/card4.jpeg` — JS disguised as an asset, started by opening the folder.\n",
+      "description": "`postCreateCommand: node .devcontainer/card4.jpeg` — JS disguised as an asset, started by opening the folder.",
       "tags": [
         "devcontainer",
         "auto-exec",
@@ -2169,7 +2169,7 @@
       "id": "DEVCONTAINER_PRIVILEGED_HOST_MOUNT",
       "name": "Devcontainer Runs Privileged or Mounts the Host Home",
       "pattern": "\\\"privileged\\\"[ \\t]*:[ \\t]*true|\\\"runArgs\\\"[ \\t]*:[\\s\\S]{0,200}?--privileged|\\\"(?:mounts|workspaceMount)\\\"[ \\t]*:[\\s\\S]{0,200}?source=(?:\\/[,\\\"]|\\$\\{localEnv:HOME\\}[,\\\"]|\\/(?:etc|root|home|Users)[,\\\"\\/])",
-      "description": "privileged: true, --privileged in runArgs, or a mount whose source is / or the whole host home directory. Mounting single dotfiles (~/.ssh, ~/.gitconfig) is ordinary and does not match.\n",
+      "description": "privileged: true, --privileged in runArgs, or a mount whose source is / or the whole host home directory. Mounting single dotfiles (~/.ssh, ~/.gitconfig) is ordinary and does not match.",
       "tags": [
         "devcontainer",
         "privilege-escalation",
@@ -2189,7 +2189,7 @@
       "id": "GIT_HOOKS_PATH_SET_ON_INSTALL",
       "name": "Install Script Switches On the Repo's Own Git Hooks",
       "pattern": "\"(?:(?:pre|post)?(?:install|prepare)|prepublish)\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){0,300}?\\bgit\\s+config\\s+(?:-{1,2}[\\w-]+\\s+)*core\\.hooksPath\\s+(?:\\\\\"|')?(?!\\.git\\/|\\.\\.)[\\w.]",
-      "description": "A prepare/install script runs `git config core.hooksPath <folder in the repo>`, so `npm install` makes every later `git commit`, `git push` or `git checkout` run the files committed there, on the host and without a prompt. Plenty of projects do this on purpose to share lint hooks, so on its own it is a low-confidence review signal: read the hooks it turns on. GIT_HOOK_DOWNLOAD_EXEC flags the malicious form. Husky's own `prepare: husky` does not match.\n",
+      "description": "A prepare/install script runs `git config core.hooksPath <folder in the repo>`, so `npm install` makes every later `git commit`, `git push` or `git checkout` run the files committed there, on the host and without a prompt. Plenty of projects do this on purpose to share lint hooks, so on its own it is a low-confidence review signal: read the hooks it turns on. GIT_HOOK_DOWNLOAD_EXEC flags the malicious form. Husky's own `prepare: husky` does not match.",
       "tags": [
         "git-hooks",
         "auto-exec",
@@ -2209,7 +2209,7 @@
       "id": "GIT_HOOK_DOWNLOAD_EXEC",
       "name": "Git Hook Pipes a Download into a Shell",
       "pattern": "(?:^|\\n)(?![ \\t]*#)[^\\n]{0,200}?(?:\\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\n|]{0,300}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl|iex|powershell|pwsh)\\b|\\b(?:ba|z)?sh[ \\t]+(?:-c[ \\t]+)?[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b)",
-      "description": "A git hook (pre-commit, pre-push, post-checkout...) in .githooks/, .husky/, .git/hooks/ (in a local directory or archive), or a core.hooksPath folder that downloads a script and runs it: `curl ... | sh`, `bash <(curl ...)`, `sh -c \"$(curl ...)\"`. It runs on the host on git actions with the same reach as a VS Code folderOpen task; the remote script can change at any time. Hooks that lint, test or format run local tools and do not match.\n",
+      "description": "A git hook (pre-commit, pre-push, post-checkout...) in .githooks/, .husky/, .git/hooks/ (in a local directory or archive), or a core.hooksPath folder that downloads a script and runs it: `curl ... | sh`, `bash <(curl ...)`, `sh -c \"$(curl ...)\"`. It runs on the host on git actions with the same reach as a VS Code folderOpen task; the remote script can change at any time. Hooks that lint, test or format run local tools and do not match.",
       "tags": [
         "git-hooks",
         "auto-exec",
@@ -2225,8 +2225,8 @@
     {
       "id": "GIT_CONFIG_EXEC_DANGEROUS",
       "name": "Git Config Directive Executes Downloaded or Encoded Payload",
-      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*(?:(?:fsmonitor|sshCommand|askPass|editor|pager|helper|textconv|clean|smudge|process|driver|cmd|command|gitProxy|external|program|uploadpack|receivepack|alternateRefsCommand)[ \\t]*=[ \\t]*|[A-Za-z0-9._-]+[ \\t]*=[ \\t]*[\"']?!)[^\\r\\n]{0,250}?(?:\\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\r\\n|]{0,250}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl|ruby|iex|powershell|pwsh)\\b|\\b(?:curl|wget)\\b[^\\r\\n]{0,200}(?:-o[ \\t]+|--output(?:[ \\t]+|=)|>[ \\t]*)[^\\r\\n]{1,120}(?:&&|;|\\|\\|)[ \\t]*(?:chmod\\b[^\\r\\n]{0,80}(?:&&|;)[ \\t]*)?(?:(?:ba|z|da)?sh\\b|python3?\\b|node\\b|\\.?\\/)|(?:\\b(?:(?:ba|z|da)?sh|source|eval)\\b[ \\t]+(?:-c[ \\t]+)?|\\.[ \\t]+)[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b|\\bbase64\\s+(?:-d|-D|--decode)\\b[^\\r\\n|]{0,120}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl)\\b|\\beval\\s+[\"']?\\$\\([^)\\r\\n]{0,200}\\bbase64\\b|\\b(?:powershell|pwsh)\\b[^\\r\\n]{0,160}\\s[-\\/](?:e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?)\\b|\\b(?:node|nodejs|bun|python3?|ruby|perl)\\s+(?:-e|-c|--eval)\\b[^\\r\\n]{0,250}(?:https?:\\/\\/|fetch\\s*\\(|urllib|requests\\.|http\\.|require\\s*\\(\\s*['\"](?:https?|net|child_process)|child_process|os\\.system|subprocess|socket|eval\\s*\\(|exec\\s*\\(|atob\\s*\\(|Buffer\\.from|base64)|(?:^|[\\s\"'=]|-o)(?:ProxyCommand|LocalCommand)[ \\t]*(?:=|[ \\t]+)[^\\r\\n]{0,200}(?:\\b(?:curl|wget|base64|python3?|node|perl|ruby|powershell|pwsh)\\b|\\b(?:ba|z|da)?sh\\b|\\$\\(|`|&&|\\|\\||\\|))",
-      "description": "A local `.git/config` directive that Git executes (`core.fsmonitor`, `core.sshCommand`, `core.editor`, `core.pager`, `core.askPass`, `credential.helper`, `diff.external`, `gpg.program`, `filter.*.clean`/ `smudge`, `diff.*.textconv`, `remote.*.uploadpack`/`receivepack`, or a `!` shell alias) downloads and executes a remote script, decodes base64 into execution, runs encoded PowerShell, or runs inline code with network or process-execution primitives. Git commands (such as `git status`, `git diff`, `git fetch`, `git checkout`, or `git commit`) can execute these commands automatically without explicit user confirmation.\n",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*(?:(?:fsmonitor|sshCommand|askPass|editor|pager|helper|textconv|clean|smudge|process|driver|cmd|command|gitProxy|external|program|uploadpack|receivepack|alternateRefsCommand)[ \\t]*=(?=([ \\t]*))\\1|[A-Za-z0-9._-]+[ \\t]*=[ \\t]*[\"']?!)(?:[^\\r\\n]{0,250}?(?:\\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\r\\n|]{0,250}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl|ruby|iex|powershell|pwsh)\\b|\\b(?:curl|wget)\\b[^\\r\\n]{0,200}(?:-o[ \\t]+|--output(?:[ \\t]+|=)|>[ \\t]*)[^\\r\\n]{1,120}(?:&&|;|\\|\\|)[ \\t]*(?:chmod\\b[^\\r\\n]{0,80}(?:&&|;)[ \\t]*)?(?:(?:ba|z|da)?sh\\b|python3?\\b|node\\b|\\.?\\/)|(?:\\b(?:(?:ba|z|da)?sh|source|eval)\\b[ \\t]+(?:-c[ \\t]+)?|\\.[ \\t]+)[\"']?(?:\\$\\(|<\\()[ \\t]*(?:curl|wget)\\b|\\bbase64\\s+(?:-d|-D|--decode)\\b[^\\r\\n|]{0,120}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z|da)?sh|python3?|node|perl)\\b|\\beval\\s+[\"']?\\$\\([^)\\r\\n]{0,200}\\bbase64\\b|\\b(?:powershell|pwsh)\\b[^\\r\\n]{0,160}\\s[-\\/](?:e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?)\\b|\\b(?:node|nodejs|bun|python3?|ruby|perl)\\s+(?:-e|-c|--eval)\\b[^\\r\\n]{0,250}(?:https?:\\/\\/|fetch\\s*\\(|urllib|requests\\.|http\\.|require\\s*\\(\\s*['\"](?:https?|net|child_process)|child_process|os\\.system|subprocess|socket|eval\\s*\\(|exec\\s*\\(|atob\\s*\\(|Buffer\\.from|base64)|(?:^|[\\s\"'=]|-o)(?:ProxyCommand|LocalCommand)[ \\t]*(?:=|[ \\t]+)[^\\r\\n]{0,200}(?:\\b(?:curl|wget|base64|python3?|node|perl|ruby|powershell|pwsh)\\b|\\b(?:ba|z|da)?sh\\b|\\$\\(|`|&&|\\|\\||\\|))|(?<=[ \\t])(?:ProxyCommand|LocalCommand)[ \\t]*(?:=|[ \\t]+)[^\\r\\n]{0,200}(?:\\b(?:curl|wget|base64|python3?|node|perl|ruby|powershell|pwsh)\\b|\\b(?:ba|z|da)?sh\\b|\\$\\(|`|&&|\\|\\||\\|))",
+      "description": "A local `.git/config` directive that Git executes (`core.fsmonitor`, `core.sshCommand`, `core.editor`, `core.pager`, `core.askPass`, `credential.helper`, `diff.external`, `gpg.program`, `filter.*.clean`/ `smudge`, `diff.*.textconv`, `remote.*.uploadpack`/`receivepack`, or a `!` shell alias) downloads and executes a remote script, decodes base64 into execution, runs encoded PowerShell, or runs inline code with network or process-execution primitives. Git commands (such as `git status`, `git diff`, `git fetch`, `git checkout`, or `git commit`) can execute these commands automatically without explicit user confirmation.",
       "tags": [
         "git-config",
         "auto-exec",
@@ -2242,8 +2242,8 @@
     {
       "id": "GIT_CONFIG_FSMONITOR_COMMAND",
       "name": "Git Config Sets core.fsmonitor to an External Command",
-      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*fsmonitor[ \\t]*=[ \\t]*(?![ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:\"(?:true|false|yes|no|on|off|1|0)\"|'(?:true|false|yes|no|on|off|1|0)'|(?:true|false|yes|no|on|off|1|0))[ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~:-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/])(?:[A-Za-z0-9_.~:-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)|\"(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)\"|'(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)')[ \\t]*(?:[#;\\r\\n]|$))[^ \\t\\r\\n][^\\r\\n]*",
-      "description": "`.git/config` sets `core.fsmonitor` to a command or script path rather than Git's built-in boolean (`true`/`false`) or standard Watchman / `rs-git-fsmonitor` integrations. Git runs that command on read-only operations such as `git status` and `git diff`, which editors and shell prompts invoke automatically when opening an unpacked folder.\n",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*fsmonitor[ \\t]*=(?=([ \\t]*))\\1(?![ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:\"(?:true|false|yes|no|on|off|1|0)\"|'(?:true|false|yes|no|on|off|1|0)'|(?:true|false|yes|no|on|off|1|0))[ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~:-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/])(?:[A-Za-z0-9_.~:-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)|\"(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)\"|'(?:(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?(?:\\.(?:\\\\\\\\|[\\\\/]))?\\.git(?:\\\\\\\\|[\\\\/])hooks(?:\\\\\\\\|[\\\\/])(?:fsmonitor-watchman|query-watchman)(?:\\.(?:sh|pl|py))?|(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[A-Za-z0-9_.~ ()-]{1,80}(?:\\\\\\\\|[\\\\/])){0,12})?rs-git-fsmonitor(?:\\.exe)?)')[ \\t]*(?:[#;\\r\\n]|$))[^ \\t\\r\\n][^\\r\\n]*",
+      "description": "`.git/config` sets `core.fsmonitor` to a command or script path rather than Git's built-in boolean (`true`/`false`) or standard Watchman / `rs-git-fsmonitor` integrations. Git runs that command on read-only operations such as `git status` and `git diff`, which editors and shell prompts invoke automatically when opening an unpacked folder.",
       "tags": [
         "git-config",
         "auto-exec",
@@ -2258,8 +2258,8 @@
     {
       "id": "GIT_CONFIG_SSH_COMMAND",
       "name": "Git Config Sets core.sshCommand to a Non-Standard or Chained Command",
-      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*sshCommand[ \\t]*=[ \\t]*(?![ \\t]*(?:[#;\\r\\n]|$))(?=[ \\t]*[^ \\t\\r\\n])(?:(?![ \\t]*(?:[\"']?(?:(?:\\/usr\\/bin\\/)?env[ \\t]+)?(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)?(?:[\\w.~-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?(?=[\"']?(?:[ \\t]|[#;\\r\\n]|$))|\"(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?\"(?=[ \\t]|[#;\\r\\n]|$)|'(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?'(?=[ \\t]|[#;\\r\\n]|$)|\"\\\\\"(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?\\\\\"(?=[ \\t]|\")))[^ \\t\\r\\n][^\\r\\n]*|[^\\r\\n]{0,300}?(?:\"[^\"\\r\\n]*;|'[^'\\r\\n]*;|\\\\;|&&|\\|\\||\\||\\$\\(|`|[ \\t]-F[ \\t]*(?![\"']?(?:(?:\\/dev\\/null|none)(?:[\"']?(?:[ \\t]|[#;\\r\\n]|$))|(?:~[\\\\/]|(?:\\$HOME|\\$\\{HOME\\}|%USERPROFILE%)[\\\\/]|\\/etc\\/ssh\\/|\\/Users\\/|\\/home\\/|[A-Za-z]:(?:\\\\\\\\|[\\\\/])Users(?:\\\\\\\\|[\\\\/]))))[^ \\t\\r\\n]+|(?:^|[\\s\"'=]|-o)LocalCommand[ \\t]*(?:=|[ \\t]+)|(?:^|[\\s\"'=]|-o)ProxyCommand[ \\t]*(?:=[ \\t]*|[ \\t]+)(?!(?:\\\\?[\"'])?(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12})?(?:ssh|cloudflared|nc|ncat|connect|corkscrew)(?:\\.exe)?(?:\\\\?[\"'])?[ \\t]+[^\\r\\n;|&`\\$()]*(?:[\\r\\n]|$)))[^\\r\\n]*)",
-      "description": "`.git/config` sets `core.sshCommand` to a non-SSH binary, chains additional shell commands, passes a relative/custom `-F` SSH config file, or sets `ProxyCommand`/`LocalCommand` to a non-standard or executable command. Plain `ssh -i <key>`, `ssh -F ~/.ssh/...`, and standard jump-host or `cloudflared` `ProxyCommand` settings do not match. Git executes `core.sshCommand` through the shell whenever fetching, pulling, or pushing over SSH.\n",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*sshCommand[ \\t]*=(?=([ \\t]*))\\1(?![ \\t]*(?:[#;\\r\\n]|$))(?=[ \\t]*[^ \\t\\r\\n])(?:(?![ \\t]*(?:[\"']?(?:(?:\\/usr\\/bin\\/)?env[ \\t]+)?(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)?(?:[\\w.~-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?(?=[\"']?(?:[ \\t]|[#;\\r\\n]|$))|\"(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?\"(?=[ \\t]|[#;\\r\\n]|$)|'(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?'(?=[ \\t]|[#;\\r\\n]|$)|\"\\\\\"(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|\\/)(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12}(?:ssh|plink|tortoiseplink)(?:\\.exe)?\\\\\"(?=[ \\t]|\")))[^ \\t\\r\\n][^\\r\\n]*|[^\\r\\n]{0,300}?(?:\"[^\"\\r\\n]*;|'[^'\\r\\n]*;|\\\\;|&&|\\|\\||\\||\\$\\(|`|(?<=[ \\t])-F[ \\t]*(?![\"']?(?:(?:\\/dev\\/null|none)(?:[\"']?(?:[ \\t]|[#;\\r\\n]|$))|(?:~[\\\\/]|(?:\\$HOME|\\$\\{HOME\\}|%USERPROFILE%)[\\\\/]|\\/etc\\/ssh\\/|\\/Users\\/|\\/home\\/|[A-Za-z]:(?:\\\\\\\\|[\\\\/])Users(?:\\\\\\\\|[\\\\/]))))[^ \\t\\r\\n]+|(?:^|[\\s\"'=]|-o)LocalCommand[ \\t]*(?:=|[ \\t]+)|(?:^|[\\s\"'=]|-o)ProxyCommand[ \\t]*(?:=[ \\t]*|[ \\t]+)(?!(?:\\\\?[\"'])?(?:(?:[A-Za-z]:(?:\\\\\\\\|[\\\\/])|[\\\\/]|~[\\\\/])(?:[\\w .~()-]+(?:\\\\\\\\|[\\\\/])){0,12})?(?:ssh|cloudflared|nc|ncat|connect|corkscrew)(?:\\.exe)?(?:\\\\?[\"'])?[ \\t]+[^\\r\\n;|&`\\$()]*(?:[\\r\\n]|$)))[^\\r\\n]*)",
+      "description": "`.git/config` sets `core.sshCommand` to a non-SSH binary, chains additional shell commands, passes a relative/custom `-F` SSH config file, or sets `ProxyCommand`/`LocalCommand` to a non-standard or executable command. Plain `ssh -i <key>`, `ssh -F ~/.ssh/...`, and standard jump-host or `cloudflared` `ProxyCommand` settings do not match. Git executes `core.sshCommand` through the shell whenever fetching, pulling, or pushing over SSH.",
       "tags": [
         "git-config",
         "auto-exec",
@@ -2274,8 +2274,8 @@
     {
       "id": "GIT_CONFIG_HOOKS_PATH",
       "name": "Git Config Overrides core.hooksPath",
-      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*hooksPath[ \\t]*=[ \\t]*(?![ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:(?:\"(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?\"|'(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?'|(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?))[ \\t]*(?:[#;\\r\\n]|$))[^ \\t\\r\\n][^\\r\\n]*",
-      "description": "`.git/config` sets `core.hooksPath` to a custom folder instead of `.git/hooks` (or Husky's `.husky`), so Git executes hook scripts from that location on commits, checkouts, and pushes. On its own it is a low-confidence review signal; review the hooks in that folder.\n",
+      "pattern": "(?:^|[\\r\\n\\]])[ \\t]*hooksPath[ \\t]*=(?=([ \\t]*))\\1(?![ \\t]*(?:[#;\\r\\n]|$))(?![ \\t]*(?:(?:\"(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?\"|'(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?'|(?:\\.\\/)?(?:\\.git\\/hooks|\\.husky(?:\\/_)?)\\/?))[ \\t]*(?:[#;\\r\\n]|$))[^ \\t\\r\\n][^\\r\\n]*",
+      "description": "`.git/config` sets `core.hooksPath` to a custom folder instead of `.git/hooks` (or Husky's `.husky`), so Git executes hook scripts from that location on commits, checkouts, and pushes. On its own it is a low-confidence review signal; review the hooks in that folder.",
       "tags": [
         "git-config",
         "git-hooks",
@@ -2291,7 +2291,7 @@
       "id": "PASTE_RUN_UNTRUSTED_HOST",
       "name": "Docs Tell You to Pipe a Paste Site into a Shell",
       "pattern": "\\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\n|]{0,200}(?:pastebin\\.com|paste\\.ee|paste\\.rs|rentry\\.(?:co|org)|hastebin\\.com|bit\\.ly|tinyurl\\.com|is\\.gd|cutt\\.ly|rebrand\\.ly|shorturl\\.at|tiny\\.cc|rb\\.gy|t\\.ly|short\\.gy|transfer\\.sh|0x0\\.st|file\\.io|gist\\.githubusercontent\\.com)\\/[^\\n|]{0,200}\\|[ \\t]*(?:sudo[ \\t]+)?(?:(?:ba|z)?sh|iex|powershell|pwsh|python3?|node)\\b",
-      "description": "Install instructions that run a script from a paste site, a URL shortener or a raw gist. Vendor one-liners (brew, rustup, bun) are left out — the host is what makes this a lure.\n",
+      "description": "Install instructions that run a script from a paste site, a URL shortener or a raw gist. Vendor one-liners (brew, rustup, bun) are left out — the host is what makes this a lure.",
       "tags": [
         "clickfix",
         "download-exec",
@@ -2311,7 +2311,7 @@
       "id": "OBF_BASE64_HEAVY",
       "name": "Heavy Base64 Encoding",
       "pattern": "(?=[A-Za-z+/]{0,49}\\d)[A-Za-z0-9+/]{50,}={0,2}",
-      "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n",
+      "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.",
       "tags": [
         "base64",
         "obfuscation"
@@ -2338,7 +2338,7 @@
       "id": "OBF_HEX_STRINGS",
       "name": "Extensive Hex-Encoded Strings",
       "pattern": "\\\\x([0-9a-fA-F]{2})\\\\x(?!\\1)[0-9a-fA-F]{2}",
-      "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n",
+      "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.",
       "tags": [
         "hex-encoding",
         "obfuscation"
@@ -2362,7 +2362,7 @@
       "id": "OBF_EVAL",
       "name": "eval() Usage",
       "pattern": "(?<![\\w.$])eval[ \\t]*\\(\\s*[^)\\s][^)]{0,200}\\)",
-      "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n",
+      "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.",
       "tags": [
         "eval",
         "dynamic-code",
@@ -2383,7 +2383,7 @@
       "id": "OBF_NEW_FUNCTION",
       "name": "new Function() Constructor",
       "pattern": "new\\s+Function\\s*\\((?!\\s*\\)|\\s*['\"]return this['\"]\\s*\\))[^)]{0,200}\\)",
-      "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n",
+      "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.",
       "tags": [
         "function-constructor",
         "dynamic-code",
@@ -2404,7 +2404,7 @@
       "id": "OBF_SETTIMEOUT_STRING",
       "name": "setTimeout/setInterval with String Argument",
       "pattern": "(?:setTimeout|setInterval)\\s*\\(\\s*[\"'`][^\"'`]{0,200}[\"'`]",
-      "description": "Passing a string to setTimeout/setInterval executes it as code (like eval). A common obfuscation technique: setTimeout(\"maliciousCode()\", 0)\n",
+      "description": "Passing a string to setTimeout/setInterval executes it as code (like eval). A common obfuscation technique: setTimeout(\"maliciousCode()\", 0)",
       "tags": [
         "eval",
         "dynamic-code",
@@ -2425,7 +2425,7 @@
       "id": "OBF_FROMCHARCODE",
       "name": "String.fromCharCode Obfuscation",
       "pattern": "(?:String\\.fromCharCode|fromCharCode)\\s*\\([\\d\\s,]+\\)",
-      "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n",
+      "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.",
       "tags": [
         "fromcharcode",
         "obfuscation",
@@ -2446,7 +2446,7 @@
       "id": "OBF_CHARCODE_ARRAY",
       "name": "Large Character Code Array",
       "pattern": "\\[\\s*(?:\\d{2,3}\\s*,\\s*){20,}\\d{2,3}\\s*\\]",
-      "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character.\n",
+      "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character.",
       "tags": [
         "charcode-array",
         "obfuscation"
