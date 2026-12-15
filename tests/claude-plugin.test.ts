@@ -1,9 +1,7 @@
 /**
- * Validates the bundled Claude Code plugin & self-hosted marketplace manifests,
- * hook wiring via `${CLAUDE_PLUGIN_ROOT}`, skill contract, icon format, and
- * ensures Flagrix's own scanner stays clean on the plugin files.
- *
- * Cross-file version sync with package.json lives in tests/version.test.ts.
+ * Checks the Claude Code plugin and marketplace manifests, hook wiring,
+ * icon format, skill file, and Flagrix's own scan of the plugin files.
+ * Version sync with package.json is tested in tests/version.test.ts.
  */
 import { spawnSync } from "node:child_process"
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
@@ -37,19 +35,16 @@ describe("Claude Code plugin manifests", () => {
     expect(plugin.keywords).toContain("security")
     expect(plugin.keywords).toContain("mcp")
 
-    // Default auto-discovered paths must not be re-declared in plugin.json
-    // (doing so causes Claude Code to load hooks/skills twice).
+    // hooks/hooks.json and skills/ load automatically; declaring them again loads them twice.
     expect(plugin.hooks).toBeUndefined()
     expect(plugin.skills).toBeUndefined()
 
-    // MCP server is declared inline (no root .mcp.json) and pinned to an exact
-    // semver package spec rather than unpinned `npx -y flagrix` or `@latest`.
+    // Keep MCP config inline in plugin.json (no root .mcp.json) and pin the version.
     expect(existsSync(join(ROOT, ".mcp.json"))).toBe(false)
     expect(plugin.mcpServers?.flagrix?.command).toBe("npx")
     expect(plugin.mcpServers?.flagrix?.args).toEqual(["-y", expect.stringMatching(SEMVER_PIN), "mcp"])
 
-    // Declared network hosts cover the README Privacy hosts plus registry.npmjs.org
-    // for npx package resolution.
+    // Matches README Privacy hosts plus registry.npmjs.org for npx.
     expect(plugin.network?.hosts).toEqual(
       expect.arrayContaining([
         "api.github.com",
@@ -201,7 +196,7 @@ describe("Claude Code plugin skills/check-repo/SKILL.md", () => {
     expect(skill).toContain("scan_local_path")
     expect(skill).toContain("scan_github_user")
 
-    // Verdict contract & anti-bypass rule
+    // Verdict fields and clone-gate rule
     expect(skill).toContain("verdict")
     expect(skill).toContain("riskLevel")
     expect(skill).toContain("executedConfigFloor")
@@ -211,14 +206,14 @@ describe("Claude Code plugin skills/check-repo/SKILL.md", () => {
     expect(skill).toContain("commitSha")
     expect(skill).toMatch(/do \*\*not\*\* route around/i)
 
-    // Must never contain hidden HTML comments or invisible/bidi Unicode characters
+    // No HTML comments or hidden/bidi Unicode
     expect(skill).not.toContain("<!--")
     expect(skill).not.toMatch(/[\u200B-\u200D\u202A-\u202E\u2060\u2066-\u2069]/)
     expect(skill).not.toMatch(/\uDB40[\uDC00-\uDC7F]/)
   })
 })
 
-describe("self-scan hygiene on plugin files", () => {
+describe("self-scan on plugin files", () => {
   it("stays low risk with no medium/high/critical or agent/MCP/config findings on the plugin files", async () => {
     const pluginFiles = [
       ".claude-plugin/plugin.json",
