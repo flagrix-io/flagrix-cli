@@ -8,6 +8,15 @@
 # See docs/agent-gating.md for the settings.json wiring.
 set -euo pipefail
 
+# Optional npm package spec (e.g. flagrix@0.13.2 from hooks/hooks.json);
+# manual settings.json installs pass no argument and default to `flagrix`.
+pkg="${1:-flagrix}"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Flagrix: node not found on PATH — clone gate inactive." >&2
+  exit 0
+fi
+
 payload="$(cat)"
 
 # Extract a github.com repo URL — and the branch, if one is given — from a
@@ -61,7 +70,7 @@ if [ -n "$ref" ]; then
 fi
 
 code=0
-scan_json="$(npx -y flagrix "${args[@]}" 2>/dev/null)" || code=$?
+scan_json="$(npx -y "$pkg" "${args[@]}" 2>/dev/null)" || code=$?
 if [ "$code" -eq 0 ]; then
   exit 0 # low risk
 fi

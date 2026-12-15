@@ -240,6 +240,28 @@ Set a token to make this rare: `GITHUB_TOKEN` raises the budget to 5,000/h.
 
 ## AI agents
 
+### Claude Code plugin (recommended)
+
+Install the MCP server, the `PreToolUse` clone gate hook, and the
+`flagrix:check-repo` skill together from this repository:
+
+```text
+/plugin marketplace add flagrix-io/flagrix-cli
+/plugin install flagrix@flagrix-io
+```
+
+On recent versions of Claude Code, you can also install in one step:
+
+```text
+/plugin install flagrix --marketplace flagrix-io/flagrix-cli
+```
+
+If you previously wired the manual `PreToolUse` clone gate in `settings.json`
+or added the MCP server with `claude mcp add`, remove the manual entries when
+installing the plugin so clones are not scanned twice.
+
+### Manual MCP setup
+
 ```bash
 claude mcp add flagrix -- npx -y flagrix mcp
 ```
@@ -255,8 +277,9 @@ All tools declare read-only MCP annotations (`readOnlyHint: true`,
 `destructiveHint: false`, `idempotentHint: true`; `openWorldHint: false` on
 `scan_local_path`, `true` on the GitHub tools) and return `structuredContent`
 (including `summary`, `verdict`, `executedConfigFloor`, and `rulesVersion`)
-alongside the text blocks. A Claude Code hook that gates every `git clone` on a
-scan ships in [hooks/](hooks/) — see [docs/agent-gating.md](docs/agent-gating.md).
+alongside the text blocks. A standalone Claude Code hook that gates recognized
+`git clone` / `gh repo clone` commands ships in [hooks/](hooks/) — see
+[docs/agent-gating.md](docs/agent-gating.md).
 
 ## Tokens & rate limits
 

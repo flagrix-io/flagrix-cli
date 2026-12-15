@@ -243,4 +243,37 @@ describe("clone gate hook", () => {
     expect(badJson.code).toBe(2)
     expect(badJson.stderr).toContain("HIGH risk")
   })
+
+  it("uses an optional pinned package spec argument when provided", () => {
+    const dir = mkdtempSync(join(tmpdir(), "flagrix-hook-pin-"))
+    const argsFile = join(dir, "args")
+    const npx = join(dir, "npx")
+    writeFileSync(npx, `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${argsFile}"\nexit 0\n`)
+    chmodSync(npx, 0o755)
+
+    const res = spawnSync("bash", [HOOK, "flagrix@0.13.2"], {
+      input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "git clone https://github.com/acme/tool" } }),
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+      encoding: "utf8"
+    })
+    expect(res.status).toBe(0)
+    expect(readFileSync(argsFile, "utf8").trim().split("\n")).toEqual([
+      "-y",
+      "flagrix@0.13.2",
+      "scan",
+      "https://github.com/acme/tool",
+      "--json"
+    ])
+  })
+
+  it("fails open with a clear stderr warning when node is not on PATH", () => {
+    const emptyBin = mkdtempSync(join(tmpdir(), "flagrix-hook-nonode-"))
+    const res = spawnSync("/bin/bash", [HOOK], {
+      input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "git clone https://github.com/acme/tool" } }),
+      env: { PATH: emptyBin },
+      encoding: "utf8"
+    })
+    expect(res.status).toBe(0)
+    expect(res.stderr).toContain("node not found on PATH — clone gate inactive")
+  })
 })

@@ -1,0 +1,37 @@
+{
+  "name": "flagrix",
+  "version": "0.13.2",
+  "description": "Scan GitHub repositories, local folders, archives, and profiles for malware patterns before cloning, opening, or installing — bundles the Flagrix MCP server, PreToolUse clone gate hook, and check-repo skill.",
+  "author": {
+    "name": "Flagrix",
+    "url": "https://flagrix.io"
+  },
+  "homepage": "https://flagrix.io",
+  "repository": "https://github.com/flagrix-io/flagrix-cli",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "malware-detection",
+    "supply-chain-security",
+    "scam-detection",
+    "github",
+    "scanner",
+    "mcp",
+    "pre-tool-use"
+  ],
+  "mcpServers": {
+    "flagrix": {
+      "command": "npx",
+      "args": ["-y", "flagrix@0.13.2", "mcp"]
+    }
+  },
+  "network": {
+    "hosts": [
+      "api.github.com",
+      "codeload.github.com",
+      "raw.githubusercontent.com",
+      "api.npmjs.org",
+      "registry.npmjs.org"
+    ]
+  }
+}

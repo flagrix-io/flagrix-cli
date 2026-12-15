@@ -1,0 +1,17 @@
+{
+  "description": "Scan GitHub repositories with Flagrix before recognized git clone or gh repo clone commands execute.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/flagrix-clone-gate.sh\" flagrix@0.13.2",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

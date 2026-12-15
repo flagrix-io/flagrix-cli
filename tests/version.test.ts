@@ -46,4 +46,18 @@ describe("version consistency", () => {
     expect(server.version).toBe(packageVersion)
     expect(server.packages[0].version).toBe(packageVersion)
   })
+
+  it("advertises the package version in the Claude Code plugin manifests and hook", () => {
+    const plugin = JSON.parse(read(".claude-plugin/plugin.json"))
+    const marketplace = JSON.parse(read(".claude-plugin/marketplace.json"))
+    const hooks = JSON.parse(read("hooks/hooks.json"))
+    const pinned = `flagrix@${packageVersion}`
+    expect(plugin.version).toBe(packageVersion)
+    expect(plugin.mcpServers.flagrix.args).toContain(pinned)
+    expect(marketplace.metadata.version).toBe(packageVersion)
+    expect(marketplace.plugins[0].version).toBe(packageVersion)
+    expect(hooks.hooks.PreToolUse[0].hooks[0].command).toMatch(
+      new RegExp(`\\s${pinned.replaceAll(".", "\\.")}(?:\\s|$)`)
+    )
+  })
 })

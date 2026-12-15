@@ -27,8 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # A tag that disagrees with package.json or server.json would publish
-      # one version to npm and advertise another in the registry.
+      # A tag that disagrees with package.json, server.json, or the Claude Code
+      # plugin manifests would publish one version to npm and advertise another.
       - name: Check versions match the tag
         run: |
           set -euo pipefail
@@ -36,9 +36,21 @@ jobs:
           pkg="$(jq -r .version package.json)"
           srv="$(jq -r .version server.json)"
           srv_pkg="$(jq -r '.packages[0].version' server.json)"
-          echo "tag=$tag package.json=$pkg server.json=$srv server.json packages[0]=$srv_pkg"
-          if [ "$tag" != "$pkg" ] || [ "$tag" != "$srv" ] || [ "$tag" != "$srv_pkg" ]; then
-            echo "::error::Version mismatch: bump package.json and both versions in server.json to $tag"
+          plugin_ver="$(jq -r .version .claude-plugin/plugin.json)"
+          plugin_mcp_ok="$(jq -r --arg spec "flagrix@$tag" '(.mcpServers.flagrix.args | index($spec)) != null' .claude-plugin/plugin.json)"
+          mkt_ver="$(jq -r '.metadata.version' .claude-plugin/marketplace.json)"
+          mkt_plugin_ver="$(jq -r '.plugins[0].version' .claude-plugin/marketplace.json)"
+          hook_cmd="$(jq -r '.hooks.PreToolUse[0].hooks[0].command' hooks/hooks.json)"
+          hook_pin_ok="false"
+          case " $hook_cmd " in
+            *" flagrix@$tag "*) hook_pin_ok="true" ;;
+          esac
+          echo "tag=$tag package.json=$pkg server.json=$srv server.json packages[0]=$srv_pkg plugin.json=$plugin_ver mcp_pinned=$plugin_mcp_ok marketplace=$mkt_ver marketplace.plugins[0]=$mkt_plugin_ver hook_pinned=$hook_pin_ok"
+          if [ "$tag" != "$pkg" ] || [ "$tag" != "$srv" ] || [ "$tag" != "$srv_pkg" ] || \
+             [ "$tag" != "$plugin_ver" ] || [ "$plugin_mcp_ok" != "true" ] || \
+             [ "$tag" != "$mkt_ver" ] || [ "$tag" != "$mkt_plugin_ver" ] || \
+             [ "$hook_pin_ok" != "true" ]; then
+            echo "::error::Version mismatch: bump package.json, server.json, .claude-plugin/plugin.json, .claude-plugin/marketplace.json, and hooks/hooks.json to $tag"
             exit 1
           fi
 
