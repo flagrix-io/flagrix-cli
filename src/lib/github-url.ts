@@ -126,7 +126,12 @@ export async function resolveRepoBranch(
     const endpoint =
       `https://api.github.com/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}` +
       `/git/matching-refs/heads/${encodeURIComponent(repo.branch)}`
-    const res = await fetchFn(endpoint, { headers })
+    let res = await fetchFn(endpoint, { headers })
+    if (res.status === 401 && headers.Authorization) {
+      await res.body?.cancel().catch(() => {})
+      delete headers.Authorization
+      res = await fetchFn(endpoint, { headers })
+    }
     if (!res.ok) return repo
     const refs = (await res.json()) as unknown
     if (!Array.isArray(refs)) return repo

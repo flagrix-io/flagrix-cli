@@ -147,6 +147,13 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
     }
   }
 
+  if ((result as { tokenRejected?: boolean }).tokenRejected) {
+    lines.push(
+      dim(
+        "  Note: your GitHub token was rejected (401) — scanned anonymously. Update or unset GITHUB_TOKEN."
+      )
+    )
+  }
   if (result.commitSha) {
     lines.push("")
     lines.push(dim(`  Verdict applies to commit ${result.commitSha} — re-scan after new pushes.`))
@@ -179,6 +186,13 @@ export function renderUserResult(result: GitHubUserScanResult, rulesVersion?: st
   }
   lines.push("")
   lines.push(`  ${displayText(result.recommendation)}`)
+  if ((result as { tokenRejected?: boolean }).tokenRejected) {
+    lines.push(
+      dim(
+        "  Note: your GitHub token was rejected (401) — scanned anonymously. Update or unset GITHUB_TOKEN."
+      )
+    )
+  }
   lines.push(...rulesLine(rulesVersion))
   lines.push("")
   return lines.join("\n")
