@@ -1,9 +1,11 @@
 # Gating agents with Flagrix
 
-Two ways to put Flagrix between an AI agent and untrusted code: the **MCP server**
-(the agent decides to scan, or is instructed to) and the **Claude Code hook**
-(recognized `git clone` / `gh repo clone` commands are gated, no cooperation
-needed).
+Two layers put Flagrix between an AI agent and untrusted code: the **MCP server**
+(the agent decides to scan, or is guided by the `flagrix:check-repo` skill) and
+the **Claude Code hook** (recognized `git clone` / `gh repo clone` commands are
+gated automatically, no cooperation needed). In Claude Code, install the
+**Flagrix plugin** to enable both layers and the skill in one step, or wire the
+MCP server and hook manually below.
 
 ## Exit codes (the contract)
 
@@ -34,7 +36,50 @@ help, so send it to a person. `safeToClone` is kept for older consumers and is
 `scan-user` is unaffected: a profile scan either fetches everything it needs or
 fails with exit 1, so it never returns a partial result.
 
-## MCP server
+## Claude Code plugin
+
+The `flagrix-cli` repository is also a self-hosted Claude Code plugin
+marketplace (`.claude-plugin/marketplace.json` + `.claude-plugin/plugin.json`).
+Install it directly inside Claude Code:
+
+```text
+/plugin marketplace add flagrix-io/flagrix-cli
+/plugin install flagrix@flagrix-io
+```
+
+On recent versions of Claude Code, you can also install in one step:
+
+```text
+/plugin install flagrix --marketplace flagrix-io/flagrix-cli
+```
+
+If you previously configured the manual `PreToolUse` hook in `settings.json` or
+added the MCP server with `claude mcp add`, remove those manual entries when
+installing the plugin — otherwise each clone runs twice and spends twice the
+GitHub API budget.
+
+What the plugin bundles:
+- **MCP server (`flagrix`)** — launches the version-pinned `flagrix mcp` stdio
+  server exposing `scan_github_repo`, `scan_local_path`, and `scan_github_user`.
+- **`PreToolUse` clone gate (`hooks/hooks.json`)** — runs
+  `${CLAUDE_PLUGIN_ROOT}/hooks/flagrix-clone-gate.sh` with the matching pinned
+  `flagrix@<version>` spec (300 s timeout) on `Bash` tool calls to scan
+  recognized `git clone` / `gh repo clone` commands before they execute.
+- **`flagrix:check-repo` skill (`skills/check-repo/SKILL.md`)** — guides Claude
+  on when to call each tool, how to branch on `verdict` (`low` / `medium` /
+  `high` / `incomplete`), how to explain `executedConfigFloor`, and how to
+  handle `executed-file-too-large` without retrying or suggesting a token.
+
+Set `GITHUB_TOKEN` (or `FLAGRIX_GITHUB_TOKEN`) in your shell environment to
+raise GitHub's rate limit from 60 req/h to 5,000 req/h and enable private-repo
+scans.
+
+Note on hook failure modes: Claude Code only blocks a tool call when a hook
+exits `2`. If the hook times out (for example on a slow first-run download) or
+`node` is missing from `PATH` (in which case the hook prints a warning to
+stderr and exits `0`), the clone proceeds unscanned.
+
+## MCP server (manual setup)
 
 ```bash
 claude mcp add flagrix -- npx -y flagrix mcp
@@ -69,7 +114,7 @@ Suggested agent instruction (CLAUDE.md or system prompt):
 > follow its guidance. Do not proceed on MEDIUM or HIGH verdicts without
 > explicit human approval.
 
-## Claude Code clone gate (hook)
+## Claude Code clone gate (manual hook setup)
 
 Copies of the hook script ship inside the npm package (`hooks/flagrix-clone-gate.sh`).
 
