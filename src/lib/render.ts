@@ -147,10 +147,10 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
     }
   }
 
-  if ((result as { tokenRejected?: boolean }).tokenRejected) {
+  if ("tokenRejected" in result && result.tokenRejected) {
     lines.push(
       dim(
-        "  Note: your GitHub token was rejected (401) — scanned anonymously. Update or unset GITHUB_TOKEN."
+        "  Note: your GitHub token was rejected (401) — scanned anonymously. Update or clear --token / FLAGRIX_GITHUB_TOKEN / GITHUB_TOKEN."
       )
     )
   }
@@ -186,10 +186,10 @@ export function renderUserResult(result: GitHubUserScanResult, rulesVersion?: st
   }
   lines.push("")
   lines.push(`  ${displayText(result.recommendation)}`)
-  if ((result as { tokenRejected?: boolean }).tokenRejected) {
+  if (result.tokenRejected) {
     lines.push(
       dim(
-        "  Note: your GitHub token was rejected (401) — scanned anonymously. Update or unset GITHUB_TOKEN."
+        "  Note: your GitHub token was rejected (401) — scanned anonymously. Update or clear --token / FLAGRIX_GITHUB_TOKEN / GITHUB_TOKEN."
       )
     )
   }
