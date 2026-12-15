@@ -129,4 +129,20 @@ describe("resolveRepoBranch", () => {
     const parsed = parseRepoTargetWithTail("https://github.com/acme/repo/tree/main/packages/x")
     expect((await resolveRepoBranch(parsed.repo, parsed.treeTail, { fetchFn })).branch).toBe("main")
   })
+
+  it("retries unauthenticated on 401 when the token is expired", async () => {
+    const fetchFn = vi.fn(async (_url: string | URL, init?: RequestInit) => {
+      const h = init?.headers as Record<string, string> | undefined
+      if (h?.Authorization) {
+        return { ok: false, status: 401, json: async () => ({ message: "Bad credentials" }) } as Response
+      }
+      return mockJsonResponse([{ ref: "refs/heads/feat/foo" }])
+    }) as unknown as typeof fetch
+
+    const parsed = parseRepoTargetWithTail("https://github.com/acme/repo/tree/feat/foo/src")
+    expect(
+      (await resolveRepoBranch(parsed.repo, parsed.treeTail, { githubToken: "ghp_expired", fetchFn })).branch
+    ).toBe("feat/foo")
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
 })
