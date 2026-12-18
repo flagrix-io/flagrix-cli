@@ -8,7 +8,7 @@
 # See docs/agent-gating.md for the settings.json wiring.
 set -euo pipefail
 
-# Optional npm package spec (e.g. flagrix@0.14.0 from hooks/hooks.json);
+# Optional npm package spec (e.g. flagrix@0.14.1 from hooks/hooks.json);
 # manual settings.json installs pass no argument and default to `flagrix`.
 pkg="${1:-flagrix}"
 
