@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/flagrix-clone-gate.sh\" flagrix@0.13.2",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/flagrix-clone-gate.sh\" flagrix@0.14.0",
             "timeout": 300
           }
         ]
