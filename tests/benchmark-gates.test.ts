@@ -27,6 +27,7 @@ interface Row {
   categoryDetected: boolean
   actualVerdict: string
   actualScore: number
+  readMode: string
 }
 
 function fixture(name: string) {
@@ -279,10 +280,13 @@ describe("per-sample verdicts", () => {
   })
 
   it("reads 'worse' downwards for a sample expected at or above a verdict", () => {
+    // A fixture: read file by file even in this tarball run, so that is the
+    // reader its acceptance has to name.
     const id = "malicious-osv-mal-2025-15287"
     expect(row(id).minimumExpectedVerdict).toBe("high")
+    expect(row(id).readMode).toBe("per-file")
     const acceptedMisses = {
-      [id]: [{ readers: ["tarball"], verdict: "medium", ref: row(id).immutableRef, reason: "known gap" }],
+      [id]: [{ readers: ["per-file"], verdict: "medium", ref: row(id).immutableRef, reason: "known gap" }],
     }
     const missed = { verdictPass: false, testPassed: false }
     const atMedium = withRow(tarball, id, { actualVerdict: "medium", ...missed })
@@ -290,7 +294,7 @@ describe("per-sample verdicts", () => {
     const options = { ...full, acceptedMisses: { ...acceptAtMedium(["tarball"]), ...acceptedMisses } }
     expect(gateReport(atMedium, options).problems).toEqual([])
     expect(gateReport(atLow, options).problems).toEqual([
-      `sample missed its expected verdict on the tarball reader: ${id} → low, score 0.25,` +
+      `sample missed its expected verdict on the per-file reader: ${id} → low, score 0.25,` +
         " expected at least high (reference-review.json accepts no lower than medium)",
     ])
   })
@@ -306,6 +310,36 @@ describe("per-sample verdicts", () => {
     const { problems } = gateReport(tarball, { ...full, acceptedMisses })
     expect(problems[0]).toMatch(/acceptedMisses\.noisy-electron\[0\] is missing/)
     expect(problems.filter((p: string) => p.startsWith("sample missed"))).toHaveLength(3)
+  })
+
+  it("matches a fixture against the reader that read it, not the run's", () => {
+    const id = "malicious-osv-mal-2025-15287"
+    const report = withRow(tarball, id, { actualVerdict: "medium", verdictPass: false, testPassed: false })
+    const entry = (readers: string[]) => ({
+      ...acceptAtMedium(["tarball"]),
+      [id]: [{ readers, verdict: "medium", ref: row(id).immutableRef, reason: "known gap" }],
+    })
+    expect(gateReport(report, { ...full, acceptedMisses: entry(["per-file"]) }).problems).toEqual([])
+    expect(gateReport(report, { ...full, acceptedMisses: entry(["tarball"]) }).problems).toEqual([
+      `sample missed its expected verdict on the per-file reader: ${id} → medium, score 0.25, expected at least high`,
+    ])
+  })
+
+  it("reports malformed acceptance shapes instead of throwing", () => {
+    const ref = row("noisy-electron").immutableRef
+    const shapes: Record<string, unknown>[] = [
+      { "noisy-electron": { readers: ["tarball"], verdict: "medium", ref, reason: "not a list" } },
+      { "noisy-electron": [{ readers: ["tarball"], verdict: ["medium"], ref, reason: "array verdict" }] },
+      { "noisy-electron": [{ readers: ["tarball"], verdict: "constructor", ref, reason: "inherited key" }] },
+      { "noisy-electron": [null] },
+    ]
+    for (const acceptedMisses of shapes) {
+      const { problems } = gateReport(tarball, { ...full, acceptedMisses })
+      expect(problems[0]).toMatch(/^reference-review\.json acceptedMisses\.noisy-electron/)
+      expect(problems.filter((p: string) => p.startsWith("sample missed"))).toHaveLength(3)
+    }
+    expect(gateReport(tarball, { ...full, acceptedMisses: [] as unknown as Record<string, unknown> }).problems[0])
+      .toBe("reference-review.json acceptedMisses must be an object keyed by sample id")
   })
 
   it("asks for an acceptance to be removed once the sample is back in bounds", () => {
@@ -333,6 +367,17 @@ describe("per-sample verdicts", () => {
       "  noisy-oven-sh-bun → medium, score 0.345, expected at most low",
     ])
     expect(missWarnings(perFile)).toEqual([])
+    // The count has always included category-only misses; each is listed as one.
+    const categoryOnly = withRow(
+      { ...perFile, metrics: { ...perFile.metrics, samplesPassed: 113 } },
+      "noisy-electron",
+      { categoryDetected: false, testPassed: false }
+    )
+    expect(missWarnings(categoryOnly)).toEqual([
+      "1 completed sample(s) missed their expected verdict" +
+        " — review them, and record any accepted false alarm in reference-review.json",
+      "  noisy-electron → low as expected, but missed an expected detection category",
+    ])
   })
 
   it("holds every real accepted miss to the same shape", () => {

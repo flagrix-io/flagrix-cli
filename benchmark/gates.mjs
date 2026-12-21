@@ -34,6 +34,19 @@ function missedVerdict(row) {
   return row.testPassed === false
 }
 
+function isVerdict(value) {
+  return typeof value === "string" && Object.hasOwn(VERDICT_RANK, value)
+}
+
+/**
+ * The reader that produced a row's verdict. A fixture is always read file by
+ * file, even in a tarball run (it has no archive to offer), so the run's
+ * reader would misdescribe it. Rows from before `readMode` take the run's.
+ */
+export function readerOf(row, runReader) {
+  return READERS.includes(row.readMode) ? row.readMode : runReader
+}
+
 /** The direction a verdict can be worse in, from what the sample expects. */
 function noWorseThan(row, verdict) {
   const actual = VERDICT_RANK[row.actualVerdict]
@@ -72,7 +85,7 @@ export function invalidAcceptedMisses(acceptedMisses) {
       ) {
         missing.push(`readers (a non-empty list of ${READERS.join(" / ")})`)
       }
-      if (!(entry?.verdict in VERDICT_RANK)) missing.push("verdict (low / medium / high)")
+      if (!isVerdict(entry?.verdict)) missing.push("verdict (low / medium / high)")
       if (typeof entry?.ref !== "string" || entry.ref === "") missing.push("ref")
       if (typeof entry?.reason !== "string" || entry.reason.trim() === "") missing.push("reason")
       if (missing.length) problems.push(`${where} is missing ${missing.join(", ")}`)
@@ -119,8 +132,10 @@ function describeMiss(row) {
 /**
  * `{ problems, warnings }` — a non-empty `problems` means the run failed.
  *
- * `report` is a run's `{ metrics, results }`; the reader comes from
- * `metrics.requestedReadMode`. `requireEveryGate` is false for a `--corpus` /
+ * `report` is a run's `{ metrics, results }`. A miss is matched against the
+ * reader that produced its row (`readerOf`), which for a GitHub sample is the
+ * one the run asked for — `everyGitHubSampleReadAsRequested` fails the run
+ * otherwise. `requireEveryGate` is false for a `--corpus` /
  * `--sample` / `--limit` run, which cannot evaluate the gates belonging to
  * the corpora it left out. `acceptedMisses` is reference-review.json's
  * `acceptedMisses`.
@@ -179,11 +194,12 @@ export function gateReport(report, { requireEveryGate = true, acceptedMisses = {
     return { problems, warnings }
   }
 
-  const reader = metrics.requestedReadMode
+  const runReader = metrics.requestedReadMode
   const missed = new Set()
   for (const row of results) {
     if (!missedVerdict(row)) continue
     missed.add(row.sampleId)
+    const reader = readerOf(row, runReader)
     const entry = acceptedMiss(acceptedMisses, row, reader)
     if (entry) {
       warnings.push(`accepted miss on the ${reader} reader: ${describeMiss(row)} — ${entry.reason}`)
@@ -191,7 +207,8 @@ export function gateReport(report, { requireEveryGate = true, acceptedMisses = {
     }
     // Say when an entry exists but stops short, so "worse than accepted"
     // does not read as "never reviewed".
-    const near = (acceptedMisses?.[row.sampleId] ?? []).find(
+    const entries = acceptedMisses?.[row.sampleId]
+    const near = (Array.isArray(entries) ? entries : []).find(
       (e) => Array.isArray(e?.readers) && e.readers.includes(reader) && e.ref === row.immutableRef
     )
     problems.push(
@@ -220,9 +237,11 @@ export function gateReport(report, { requireEveryGate = true, acceptedMisses = {
   const completed = new Map(
     results.filter((row) => row.status === "completed").map((row) => [row.sampleId, row])
   )
-  for (const [sampleId, entries] of Object.entries(acceptedMisses ?? {})) {
+  const accepted = acceptedMisses && typeof acceptedMisses === "object" ? acceptedMisses : {}
+  for (const [sampleId, entries] of Object.entries(accepted)) {
     const row = completed.get(sampleId)
     if (!row || missed.has(sampleId) || !Array.isArray(entries)) continue
+    const reader = readerOf(row, runReader)
     if (entries.some((e) => Array.isArray(e?.readers) && e.readers.includes(reader))) {
       warnings.push(
         `${sampleId} is accepted as a miss on the ${reader} reader but met its expected verdict` +
@@ -235,16 +254,24 @@ export function gateReport(report, { requireEveryGate = true, acceptedMisses = {
 }
 
 /**
- * Today's report-only summary, for a run without `--enforce-gates`: one line
- * counting the samples that missed, then one per miss. Nothing here fails.
+ * Today's report-only summary, for a run without `--enforce-gates`: the same
+ * line it always printed, then one line per sample it counts. That count is
+ * every completed sample that did not pass, so a sample that met its verdict
+ * and missed an expected detection category is in it, and listed as such.
+ * Nothing here fails.
  */
 export function missWarnings(report) {
   const { metrics, results = [] } = report
   if (!(metrics.samplesPassed < metrics.samplesCompleted)) return []
   const missed = metrics.samplesCompleted - metrics.samplesPassed
+  const rows = results.filter((row) => row.status === "completed" && row.testPassed === false)
   return [
     `${missed} completed sample(s) missed their expected verdict` +
       " — review them, and record any accepted false alarm in reference-review.json",
-    ...results.filter(missedVerdict).map((row) => `  ${describeMiss(row)}`),
+    ...rows.map((row) =>
+      missedVerdict(row)
+        ? `  ${describeMiss(row)}`
+        : `  ${row.sampleId} → ${row.actualVerdict} as expected, but missed an expected detection category`
+    ),
   ]
 }
