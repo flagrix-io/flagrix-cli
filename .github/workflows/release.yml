@@ -59,6 +59,19 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm ci
+
+      # The rules the benchmark gate tests have to be the rules that ship. The
+      # bundled snapshot used to be synced by `prepublishOnly`, after both
+      # benchmark runs: v0.14.1 was gated on rules 2026.12.14.001 and
+      # published with 2026.12.15.001. Syncing here, before anything reads
+      # the snapshot, makes tests, the gate and the package see one file.
+      # (The CLI fetches live rules at scan time; this snapshot is its offline
+      # fallback, and its floor when the remote copy is older.)
+      - name: Sync detection rules
+        run: |
+          npm run sync-signatures
+          echo "rules $(jq -r .version assets/signatures-snapshot.json)"
+
       - run: npm run typecheck && npm test && npm run build
 
       # The last gate before the registry. 0.7.0 of the engine published
@@ -123,7 +136,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-      - run: npm publish --provenance --access public
+      # --ignore-scripts: `prepublishOnly` would sync the rules again and
+      # could publish a newer set than the gate above passed. It would also
+      # rebuild and retest, which the steps above have already done.
+      - run: npm publish --provenance --access public --ignore-scripts
 
       # The registry validates the npm version, which npm may not serve yet.
       - name: Wait for npm to serve the new version

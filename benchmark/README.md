@@ -137,6 +137,22 @@ flagrix-detection-rules on their own cadence and reach the scanner without a
 commit here, so a rule can introduce a false positive that no pull request
 touches.
 
+**Which rules a run measures.** The CLI loads detection-rules `main` at scan
+time (cached for six hours). `assets/signatures-snapshot.json` is only its
+offline fallback, and its floor when the remote copy is older. So both
+workflows run `npm run sync-signatures` before anything reads the snapshot:
+
+- The nightly measures the rules a CLI fetches today. It used to measure the
+  snapshot committed at the last release, which never changes between
+  releases, so it could not catch a rules-only false positive.
+- The release gate tests the snapshot it then publishes, with
+  `npm publish --ignore-scripts`. `prepublishOnly` used to sync the rules
+  again after both benchmark runs: v0.14.1 was gated on 2026.12.14.001 and
+  published with 2026.12.15.001.
+
+`rulesVersion` in a run's metadata says which set it measured. A local run
+uses whatever snapshot is on disk.
+
 **A full API-backed run costs roughly a whole hourly GitHub quota** — about 5,000 REST
 requests for 114 samples. That limit is *per user*, not per token, so a local
 full run and a CI run in the same hour starve each other. The v0.6.1 release

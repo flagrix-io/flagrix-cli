@@ -41,6 +41,16 @@ jobs:
           node-version: 24
       - run: npm ci
 
+      # Measure the rules a CLI fetches today, not the snapshot committed at
+      # the last release: the CLI loads detection-rules main at scan time, so
+      # a rules release reaches users with no commit here, and the committed
+      # snapshot would never show it. The mirror's fingerprint includes the
+      # rules version, so new rules also re-run the mirror's closure.
+      - name: Sync detection rules
+        run: |
+          npm run sync-signatures
+          echo "rules $(jq -r .version assets/signatures-snapshot.json)"
+
       - name: Selection fingerprint
         id: fp
         run: echo "value=$(python3 benchmark/offline/mirror.py --fingerprint)" >> "$GITHUB_OUTPUT"
