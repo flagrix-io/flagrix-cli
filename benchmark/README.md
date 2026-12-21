@@ -124,8 +124,8 @@ month because this snapshot predated the release.
 | run | corpora | token | gate |
 | --- | --- | --- | --- |
 | `ci.yml` → `benchmark-fixtures`, every PR | the three in-memory fixture corpora | none | blocks the PR |
-| `benchmark.yml`, nightly + manual | all 114 samples | `FLAGRIX_GITHUB_TOKEN` | opens a failed run |
-| `release.yml`, on a `v*` tag | all 114 samples | `FLAGRIX_GITHUB_TOKEN` | blocks the publish |
+| `benchmark.yml`, nightly + manual | all 114 samples, both readers, offline mirror | none | opens a failed run |
+| `release.yml`, on a `v*` tag | all 114 samples, both readers, offline mirror | none | blocks the publish |
 
 The fixture corpora are inert in-memory samples behind a mocked GitHub API, so
 they are fast and need no network — but they cannot catch a false positive that
@@ -137,7 +137,7 @@ flagrix-detection-rules on their own cadence and reach the scanner without a
 commit here, so a rule can introduce a false positive that no pull request
 touches.
 
-**A full run costs roughly a whole hourly GitHub quota** — about 5,000 REST
+**A full API-backed run costs roughly a whole hourly GitHub quota** — about 5,000 REST
 requests for 114 samples. That limit is *per user*, not per token, so a local
 full run and a CI run in the same hour starve each other. The v0.6.1 release
 failed exactly this way: a local verification run minutes earlier left the
@@ -213,21 +213,29 @@ commit itself does not have 404s on GitHub too, so gitmock reports only reads
 the commit has.
 
 Verified 2026-12-21 with engine 0.16.1, rules 2026.12.14.001 and fingerprint
-`7a22c485c387dae6`. The closure settled in two rounds and fetched 9 blobs; the
-static pass picked up the 128 `pnpm-workspace.yaml` files. Release-style runs on
-both readers then logged no read missing from the mirror. Against the v0.14.1
+`c2bf54d8dc67cf79`, from an empty `git/`. The closure settled in three rounds
+and fetched 20 blobs: `.mts` / `.cts` build scripts, extensionless `bin/`
+scripts, skill references and JSON configs. Release-style runs on both
+readers then logged no read missing from the mirror. Against the v0.14.1
 release run:
 
 | | tarball | per-file |
 | --- | --- | --- |
 | reads that used to fail | 137 | 32 |
-| files scanned (50 GitHub samples) | +137, on 16 samples | +32, on 6 samples |
+| files scanned (50 GitHub samples) | +151, on 17 samples | +32, on 6 samples |
 | verdicts changed | 0 | 0 |
-| findings changed | 1 added | 0 |
+| findings added | 2, both low | 0 |
 
-The added finding is on noisy-homebrew-brew: `AGENTS.md` tells the agent to run
-`./bin/brew`, which the engine can now read. It is a low
-`AGENT_INSTRUCTION_SCRIPT_CAPABILITY`, and the score goes from 0.2175 to 0.2475,
+The 14 files on top of the 137 are non-ASCII paths read for the first time:
+vite 4, cypress 4, prettier 3, deno 2, electron 1. Eleven of the 20 closure
+blobs were already held by the CI mirror through the old Python resolver, so
+v0.14.1 read those too.
+
+The two findings are both `AGENT_INSTRUCTION_SCRIPT_CAPABILITY` on an
+`AGENTS.md`. On noisy-homebrew-brew it tells the agent to run `./bin/brew`,
+which can now be read, and the score goes from 0.2175 to 0.2475. On
+noisy-oven-sh-bun, `AGENTS.md` is a symlink to `CLAUDE.md`, which already had
+this finding; now that the link is followed, the score stays 0.195. Both are
 still low.
 
 Two fingerprints decide what gets rebuilt. `tree.json` records the static one
@@ -321,6 +329,22 @@ are absent, and the tree sizes it records cover only the blobs it holds, so
 the engine's 150MB tree-byte gate sees a smaller repository than GitHub would
 serve. A sample where that gate decides the matter has to be measured against
 the API.
+
+Two things the mirror does reproduce, because getting them wrong once went
+unnoticed. Paths are exact: `tree.json` is built from `git ls-tree -z`, because
+without `-z` git quotes any non-ASCII path. Before that, 48 paths across 13
+repositories matched no extension and were never read. Symlinks are symlinks:
+`tree.json` keeps mode `120000`, the archive carries them as type `2` entries
+as GitHub's does, and the Contents mock follows a link to a regular file in the
+repository. GitHub does the same: checked 2026-12-21, pnpm/pnpm's `CLAUDE.md`
+(a 9-byte link) came back as `AGENTS.md`'s 21,529 bytes. The mock follows
+chains of links too, which is an assumption, since no corpus link was checked
+that way. It describes any other link (broken, to a folder, leaving the repo)
+with no content. Before that, a link was served as its own
+text, so a `CLAUDE.md -> AGENTS.md` read as the string "AGENTS.md". There are 89
+selectable symlinks across 12 repositories, several of them agent instruction
+files. `tests/benchmark-offline-mirror.test.ts` covers both against a
+throwaway local repository.
 
 Measured 2026-11-20, engine 0.8.0, rules 2026.11.20.001, all 114 samples:
 

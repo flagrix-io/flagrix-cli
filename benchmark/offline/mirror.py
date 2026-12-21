@@ -74,7 +74,9 @@ FONTS = (".woff", ".woff2", ".ttf", ".otf", ".eot")
 # Bump when the rule for *which* blobs are fetched changes in a way the lists
 # below do not capture, so every mirror re-fetches. v3: every font, not the
 # first 10.
-SELECTION_POLICY = "all-scannable-v6"  # v6: pnpm-workspace.yaml; follow-up reads come from the closure
+# v6: pnpm-workspace.yaml; follow-up reads come from the closure.
+# v7: exact (NUL-delimited) paths and git modes in tree.json.
+SELECTION_POLICY = "all-scannable-v7"
 # Bump when closure.mjs or the way its answer is applied changes.
 CLOSURE_POLICY = "engine-closure-v1"
 # Rounds before the closure gives up. Each round fetches what the previous
@@ -166,14 +168,7 @@ def mirror(repo, sha):
     r = git(d, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", sha)
     if r.returncode:
         return "FAIL fetch " + r.stderr[-200:]
-    out = git(d, "ls-tree", "-r", "-t", "--full-tree", sha).stdout
-    entries = []
-    for line in out.splitlines():
-        meta, path = line.split("\t", 1)
-        mode, typ, oid = meta.split()
-        if typ == "commit":
-            continue  # submodule
-        entries.append({"path": path, "type": typ, "sha": oid})
+    entries = list_tree(d, sha)
     blobs = [e for e in entries if e["type"] == "blob"]
     first = [e for e in blobs if any(e["path"].endswith(p) for p in PRIORITY) or any(c.search(e["path"]) for c in CONFIG)]
     # Every font, uncapped. scanner-core's snapshot path (flagrix-scanner-core
@@ -202,6 +197,29 @@ def mirror(repo, sha):
         return "FAIL blobs " + err
     write_tree(d, sha, entries)
     return f"ok {len(blobs)} blobs, {len(want)} selected"
+
+
+def list_tree(d, sha):
+    """The commit's tree in the GitHub "git/trees?recursive=1" shape.
+
+    NUL-delimited, because without `-z` git quotes any path holding a
+    non-ASCII byte (`"vault-caf\\303\\251.yml"`, quotes included). Those
+    paths then matched no extension, here or in the engine: 48 of them across
+    13 repositories, scannable ones among them, were neither fetched nor read.
+    `mode` is kept as GitHub serves it, so a symlink (120000) stays one.
+    """
+    out = subprocess.run(["git", "-C", d, "ls-tree", "-r", "-t", "-z", "--full-tree", sha],
+                         capture_output=True, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"}).stdout
+    entries = []
+    for record in out.split(b"\0"):
+        if not record:
+            continue
+        meta, path = record.split(b"\t", 1)
+        mode, typ, oid = meta.decode().split()
+        if typ == "commit":
+            continue  # submodule
+        entries.append({"path": path.decode("utf-8", "replace"), "mode": mode, "type": typ, "sha": oid})
+    return entries
 
 
 def write_tree(d, sha, entries):
