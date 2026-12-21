@@ -11,3 +11,6 @@ benchmark/results/*
 !benchmark/results/post-fix-final.json
 !benchmark/results/post-fix-final.csv
 benchmark/offline/git/
+
+# Python bytecode from benchmark/offline/mirror.py
+__pycache__/

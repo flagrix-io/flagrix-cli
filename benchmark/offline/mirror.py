@@ -20,7 +20,7 @@ PROJECT = os.path.normpath(os.path.join(HERE, "..", ".."))
 # scanner-core's PRIORITY_FILES, matched as a path suffix at any depth as the
 # engine does. pnpm-workspace.yaml joined it in scanner-core 0.15.0 (read for
 # which nested package.json files a root `pnpm install` runs) and never joined
-# this list: engine 0.16.1 asked for 128 of them across 12 repositories, 93 in
+# this list: engine 0.16.1 asked for 128 of them across 12 repositories, 92 in
 # pnpm/pnpm alone, and scored each as a failed read on the release run.
 PRIORITY = ["package.json", "package-lock.json", "requirements.txt", "setup.py", "Pipfile", ".npmrc", ".yarnrc", "Makefile",
             "pnpm-workspace.yaml"]
@@ -142,8 +142,12 @@ def main_fingerprint():
 def present(d):
     """Sizes of every object this mirror holds locally, by id."""
     sizes = {}
-    check = git(d, "cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objectsize)").stdout
-    for line in check.splitlines():
+    r = git(d, "cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objectsize)")
+    if r.returncode:
+        # Recorded as is, an empty answer would mark every blob unheld and
+        # an incomplete mirror would look like a complete one.
+        raise RuntimeError(f"git cat-file failed in {d}: {r.stderr[-200:]}")
+    for line in r.stdout.splitlines():
         parts = line.split()
         if len(parts) == 2 and parts[1].isdigit():
             sizes[parts[0]] = int(parts[1])
@@ -154,6 +158,15 @@ def repo_dir(repo):
     return os.path.join(HERE, "git", repo.replace("/", "_"))
 
 
+CLOSURE_MARKER = os.path.join(HERE, "git", "closure.json")
+
+
+def invalidate_closure():
+    """Forget the last closure: a repository is about to change under it."""
+    if os.path.exists(CLOSURE_MARKER):
+        os.remove(CLOSURE_MARKER)
+
+
 def mirror(repo, sha):
     d = repo_dir(repo)
     tree_path = os.path.join(d, "tree.json")
@@ -161,6 +174,11 @@ def mirror(repo, sha):
         tree = json.load(open(tree_path))
         if tree.get("selection") == selection_fingerprint() and tree.get("sha") == sha:
             return "cached"
+    # Rebuilding one repository drops the blobs only the closure fetched for
+    # it, so the closure has to run again — decided before anything changes,
+    # so an interrupted build cannot leave a marker vouching for it.
+    invalidate_closure()
+    if os.path.exists(tree_path):
         os.remove(tree_path)  # selection rules changed: re-select below
     os.makedirs(d, exist_ok=True)
     if not os.path.exists(os.path.join(d, ".git")):
@@ -168,7 +186,12 @@ def mirror(repo, sha):
     r = git(d, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", sha)
     if r.returncode:
         return "FAIL fetch " + r.stderr[-200:]
-    entries = list_tree(d, sha)
+    try:
+        entries = list_tree(d, sha)
+        if not any(e["type"] == "blob" for e in entries):
+            return "FAIL tree: no files listed"
+    except RuntimeError as error:
+        return f"FAIL tree {error}"
     blobs = [e for e in entries if e["type"] == "blob"]
     first = [e for e in blobs if any(e["path"].endswith(p) for p in PRIORITY) or any(c.search(e["path"]) for c in CONFIG)]
     # Every font, uncapped. scanner-core's snapshot path (flagrix-scanner-core
@@ -208,10 +231,13 @@ def list_tree(d, sha):
     13 repositories, scannable ones among them, were neither fetched nor read.
     `mode` is kept as GitHub serves it, so a symlink (120000) stays one.
     """
-    out = subprocess.run(["git", "-C", d, "ls-tree", "-r", "-t", "-z", "--full-tree", sha],
-                         capture_output=True, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"}).stdout
+    r = subprocess.run(["git", "-C", d, "ls-tree", "-r", "-t", "-z", "--full-tree", sha],
+                       capture_output=True, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
+    if r.returncode:
+        # A missing or corrupt tree object can still print part of a listing.
+        raise RuntimeError(f"git ls-tree failed in {d}: {r.stderr.decode('utf-8', 'replace')[-200:]}")
     entries = []
-    for record in out.split(b"\0"):
+    for record in r.stdout.split(b"\0"):
         if not record:
             continue
         meta, path = record.split(b"\t", 1)
@@ -260,9 +286,11 @@ def close_over_engine(targets):
 
     `closure.json` records the inputs the last complete closure ran with, so
     a restored cache skips it until the engine, the rules, the selection or
-    the corpus changes.
+    the corpus changes. Rebuilding any one repository removes it too
+    (`invalidate_closure`), since that drops the blobs only the closure had
+    fetched for it.
     """
-    marker = os.path.join(HERE, "git", "closure.json")
+    marker = CLOSURE_MARKER
     key = {"selection": selection_fingerprint(), **closure_inputs(), "targets": sorted(f"{r}@{s}" for r, s in targets.items())}
     if os.path.exists(marker) and json.load(open(marker)) == key:
         print("closure: cached", flush=True)
@@ -307,7 +335,10 @@ if __name__ == "__main__":
         if target["kind"] != "github":
             continue
         targets[target["repo"]] = target["ref"]
-        status = mirror(target["repo"], target["ref"])
+        try:
+            status = mirror(target["repo"], target["ref"])
+        except RuntimeError as error:
+            status = f"FAIL {error}"
         failed |= status.startswith("FAIL")
         print(target["repo"], status, flush=True)
     if failed:

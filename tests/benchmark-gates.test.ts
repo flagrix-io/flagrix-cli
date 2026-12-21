@@ -271,6 +271,21 @@ describe("per-sample verdicts", () => {
     ])
   })
 
+  it("fails a per-file sample accepted at medium that goes to high", () => {
+    const ref = row("noisy-electron").immutableRef
+    const acceptedMisses = {
+      "noisy-electron": [{ readers: ["per-file"], verdict: "medium", ref, reason: "reviewed" }],
+    }
+    const missed = { verdictPass: false, testPassed: false }
+    const atMedium = withRow(perFile, "noisy-electron", { actualVerdict: "medium", actualScore: 0.33, ...missed })
+    const atHigh = withRow(perFile, "noisy-electron", { actualVerdict: "high", actualScore: 0.64, ...missed })
+    expect(gateReport(atMedium, { ...full, acceptedMisses }).problems).toEqual([])
+    expect(gateReport(atHigh, { ...full, acceptedMisses }).problems).toEqual([
+      "sample missed its expected verdict on the per-file reader:" +
+        " noisy-electron → high, score 0.64, expected at most low (reference-review.json accepts no higher than medium)",
+    ])
+  })
+
   it("fails a miss accepted at another ref, so a pin bump re-opens it", () => {
     const acceptedMisses = acceptAtMedium(["tarball"])
     acceptedMisses["noisy-electron"]![0]!.ref = "f".repeat(40)

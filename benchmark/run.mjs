@@ -262,6 +262,10 @@ function githubPrefetchFetch(baseFetch) {
     const files = []
     for (const item of tree.tree ?? []) {
       if (item.type !== "blob") continue
+      // GraphQL answers a symlink with its link text. The Contents API follows
+      // a link to a regular file, and that is what the scanner reads, so leave
+      // links to it.
+      if (item.mode === "120000") continue
       const eligible = GITHUB_PRIORITY_FILES.some((name) => item.path.endsWith(name)) ||
         GITHUB_CONFIG_FILE_PATTERNS.some((pattern) => pattern.test(item.path)) ||
         GITHUB_SCANNABLE_EXTENSIONS.some((extension) => item.path.endsWith(extension))

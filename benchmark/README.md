@@ -205,7 +205,7 @@ repeats until a round asks for nothing new. This needs `npm ci` first.
 
 The closure replaced a Python port of one resolver, which drifted. The v0.14.1
 release run logged 137 reads "not in the mirror" across 16 repositories: 128
-`pnpm-workspace.yaml` files (a priority file since scanner-core 0.15.0, 93 of
+`pnpm-workspace.yaml` files (a priority file since scanner-core 0.15.0, 92 of
 them in pnpm/pnpm), plus skill scripts and references, `bin/` scripts and JSON
 configs. The engine scores each of those as a failed read, so the offline run
 measured less than an API-backed one and nothing failed to say so. A read the
@@ -237,6 +237,12 @@ which can now be read, and the score goes from 0.2175 to 0.2475. On
 noisy-oven-sh-bun, `AGENTS.md` is a symlink to `CLAUDE.md`, which already had
 this finding; now that the link is followed, the score stays 0.195. Both are
 still low.
+
+One finding changed only in its wording. pnpm's
+`SUPPLY_CHAIN_PREINSTALL_SETUP_DROPPER` on `pnpm11/pnpm/artifacts/exe/package.json`
+(info, same score) no longer says the hook runs on `npm install` in that
+folder. The root `pnpm-workspace.yaml`, now readable, lists
+`pnpm11/pnpm/artifacts/*`, so the engine knows a root `pnpm install` runs it.
 
 Two fingerprints decide what gets rebuilt. `tree.json` records the static one
 (`SELECTION_POLICY`, `PRIORITY`, `SCANNABLE`, `CONFIG`, `FONTS`), and a mismatch
