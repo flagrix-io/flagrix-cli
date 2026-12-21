@@ -10,8 +10,27 @@ import { gzipSync } from "node:zlib"
 
 const ROOT = join(import.meta.dirname, "git")
 const realFetch = globalThis.fetch
-const warned = new Set()
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
+
+// Every file a scan asked for that the commit has and the mirror does not,
+// as `owner/repo` → paths. closure.mjs reads it to tell mirror.py what to
+// fetch; a benchmark run only prints it. Each one is a file the engine meant
+// to read and scored as a failed read instead, so the run measured less than
+// the API-backed one would.
+const misses = new Map()
+globalThis.__flagrixGitmockMisses = misses
+
+/** Blob paths in a mirrored commit's tree, read once per repository. */
+const treePaths = new Map()
+function inTree(dir, path) {
+  let paths = treePaths.get(dir)
+  if (!paths) {
+    const tree = JSON.parse(readFileSync(join(dir, "tree.json"), "utf8"))
+    paths = new Set(tree.tree.filter((e) => e.type === "blob").map((e) => e.path))
+    treePaths.set(dir, paths)
+  }
+  return paths.has(path)
+}
 
 globalThis.fetch = async (input, init) => {
   const url = String(input)
@@ -45,9 +64,15 @@ globalThis.fetch = async (input, init) => {
       })
       return json({ content: blob.toString("base64") })
     } catch {
-      if (!warned.has(`${dir}:${path}`)) {
-        warned.add(`${dir}:${path}`)
-        console.error(`gitmock: ${m[1]}/${m[2]}:${path} is not in the mirror (re-run mirror.py)`)
+      // A path the commit does not have 404s from GitHub too, so that read
+      // fails online the same way and is no gap in the mirror.
+      if (inTree(dir, path)) {
+        const repo = `${m[1]}/${m[2]}`
+        if (!misses.has(repo)) misses.set(repo, new Set())
+        if (!misses.get(repo).has(path)) {
+          misses.get(repo).add(path)
+          console.error(`gitmock: ${repo}:${path} is not in the mirror (re-run mirror.py)`)
+        }
       }
       return json({ message: "Not Found" }, 404)
     }
@@ -60,9 +85,10 @@ globalThis.fetch = async (input, init) => {
 // it, synthesised from the mirror. Without this the request fell through to
 // the catch-all 404, so the scan fell back to the per-file path and the
 // corpus measured a reader the release no longer uses — green gates for code
-// nobody ran. The mirror already holds every blob any scanner variant could
-// select (mirror.py fetches all of them, uncapped), so the archive carries
-// the same bytes the real one would for every file the scan can want.
+// nobody ran. The mirror holds every blob the scanner reads (mirror.py's
+// static superset plus its closure over the installed engine), so the
+// archive carries the same bytes the real one would for every file the scan
+// can want.
 //
 // Two differences from GitHub's archive, both harmless here: files the mirror
 // never fetched (images, binaries — never selected) are absent, and the

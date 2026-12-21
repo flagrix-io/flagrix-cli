@@ -10,6 +10,7 @@ import { scanGitHubRepo } from "@flagrix/scanner-core"
 import { expandCorpus } from "./samples.mjs"
 import { gateReport } from "./gates.mjs"
 import { acceptedFinding, findingRule } from "./accepted.mjs"
+import { normalizeSignatures } from "./signatures.mjs"
 
 const benchmarkDir = dirname(fileURLToPath(import.meta.url))
 const projectDir = join(benchmarkDir, "..")
@@ -129,17 +130,6 @@ async function loadCorpus() {
     const additions = await readJson(join(benchmarkDir, "github-projects.json"))
     const osv = await readJson(join(benchmarkDir, "osv-malicious-packages.json"))
     return { corpus: expandCorpus(corpus, additions, osv), path: SOURCE_CORPUS }
-  }
-}
-
-function normalizeSignatures(data) {
-  return {
-    version: data.version,
-    lastUpdated: new Date(data.lastUpdated ?? 0),
-    maliciousPackages: data.maliciousPackages ?? data.malicious_packages ?? [],
-    yaraRules: data.yaraRules ?? data.yara_rules ?? [],
-    knownBadHashes: data.knownBadHashes ?? data.known_bad_hashes ?? [],
-    userProfileRules: data.userProfileRules ?? data.user_profile_rules,
   }
 }
 

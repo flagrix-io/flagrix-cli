@@ -69,9 +69,11 @@ jobs:
         id: fp
         run: echo "value=$(python3 benchmark/offline/mirror.py --fingerprint)" >> "$GITHUB_OUTPUT"
 
-      # The mirror holds every blob the scanner could select, so the corpus
-      # runs with no GitHub API at all. That is the point: a full API-backed
-      # run costs roughly a whole hourly quota, and the limit is per user
+      # The mirror holds every blob the scanner reads on either reader (a
+      # static superset, then a closure pass that asks the installed engine
+      # what else it reads), so the corpus runs with no GitHub API at all.
+      # That is the point: a full API-backed run costs roughly a whole hourly
+      # quota, and the limit is per user
       # rather than per token, so the nightly, a release and anyone running it
       # locally used to starve each other. The v0.6.1 release died that way.
       - name: Restore the offline mirror
@@ -79,8 +81,15 @@ jobs:
         with:
           path: benchmark/offline/git
           key: mirror-${{ hashFiles('benchmark/corpus.lock.json') }}-${{ steps.fp.outputs.value }}
+          # The fingerprint covers the static selection, the scanner-core
+          # version and the rules version, so a new engine or rules release
+          # rebuilds the mirror and re-runs the closure. No restore-keys on
+          # purpose: a mirror carried over from an older key holds blobs an
+          # older closure fetched, and the release gate should not depend on
+          # which caches happened to exist.
 
       # A no-op when the cache hit; fetches over git, never the API, when not.
+      # Runs the engine for the closure, so it needs `npm ci` first.
       - name: Build the offline mirror
         run: python3 benchmark/offline/mirror.py
 

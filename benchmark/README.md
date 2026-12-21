@@ -139,7 +139,10 @@ a release and anyone running it locally used to starve each other; the v0.6.1
 release died exactly that way. The offline path makes that impossible rather
 than merely documented, and needs no token at all.
 
-The mirror holds **every scannable blob**, uncapped. It deliberately has no
+The mirror holds **every blob the engine reads on either reader**, in two
+passes.
+
+The static pass fetches every scannable blob, uncapped. It deliberately has no
 selection of its own: it once took the first 320 blobs in tree order while the
 scanner sorted by `sourcePriority` and took the top 200, and after 0.7.0 began
 reading build scripts first the two diverged badly — `noisy-node` scanned 225
@@ -153,14 +156,60 @@ tarball, falls through to a per-file read that 404s offline, and becomes
 `fetch-failed` — eslint has 33 fonts, rust 14, next.js 50 — so the mirror
 fetches all of them.
 
-`tree.json` records a fingerprint of every rule that decides which blobs are
-fetched (`SELECTION_POLICY`, `PRIORITY`, `SCANNABLE`, `CONFIG`, `FONTS`), and a
-mismatch re-fetches. Without it the cache short-circuited on `tree.json` merely
-existing, so widening the patterns to follow the engine changed nothing and
-reported `cached` for every repo. `--fingerprint` prints it, which is what the
-CI cache key uses.
+The closure pass covers what no static list can: files the engine only finds
+by reading others first. Those are the packages a `pnpm-workspace.yaml` lists,
+the script a `SKILL.md` tells an agent to run, a hook's imports, the `bin/`
+file an install hook calls, and a JSON file a config names.
+`offline/closure.mjs` scans every pinned repository on both readers with the
+installed engine through gitmock. gitmock records each file the engine asked
+for that is in the commit but not in the mirror. mirror.py fetches those, and
+repeats until a round asks for nothing new. This needs `npm ci` first.
 
-Rebuilding the whole mirror takes a few minutes and about 400MB.
+The closure replaced a Python port of one resolver, which drifted. The v0.14.1
+release run logged 137 reads "not in the mirror" across 16 repositories: 128
+`pnpm-workspace.yaml` files (a priority file since scanner-core 0.15.0, 93 of
+them in pnpm/pnpm), plus skill scripts and references, `bin/` scripts and JSON
+configs. The engine scores each of those as a failed read, so the offline run
+measured less than an API-backed one and nothing failed to say so. A read the
+commit itself does not have 404s on GitHub too, so gitmock reports only reads
+the commit has.
+
+Verified 2026-12-21 with engine 0.16.1, rules 2026.12.14.001 and fingerprint
+`7a22c485c387dae6`. The closure settled in two rounds and fetched 9 blobs; the
+static pass picked up the 128 `pnpm-workspace.yaml` files. Release-style runs on
+both readers then logged no read missing from the mirror. Against the v0.14.1
+release run:
+
+| | tarball | per-file |
+| --- | --- | --- |
+| reads that used to fail | 137 | 32 |
+| files scanned (50 GitHub samples) | +137, on 16 samples | +32, on 6 samples |
+| verdicts changed | 0 | 0 |
+| findings changed | 1 added | 0 |
+
+The added finding is on noisy-homebrew-brew: `AGENTS.md` tells the agent to run
+`./bin/brew`, which the engine can now read. It is a low
+`AGENT_INSTRUCTION_SCRIPT_CAPABILITY`, and the score goes from 0.2175 to 0.2475,
+still low.
+
+Two fingerprints decide what gets rebuilt. `tree.json` records the static one
+(`SELECTION_POLICY`, `PRIORITY`, `SCANNABLE`, `CONFIG`, `FONTS`), and a mismatch
+re-selects that repository. Without it the cache short-circuited on `tree.json`
+merely existing, so widening the patterns to follow the engine changed nothing
+and reported `cached` for every repo. `git/closure.json` records the
+closure's inputs: the static fingerprint, `CLOSURE_POLICY`, the scanner-core
+version from `package-lock.json`, the rules version from
+`assets/signatures-snapshot.json` and the pinned commits. A mismatch re-runs
+the closure. Rules are in it because a rule can change what the engine reads
+next: an install-hook rule makes it read the hook's script. `--fingerprint`
+prints a hash of both, and the CI cache key is
+`mirror-<hash of corpus.lock.json>-<fingerprint>`. A new engine or rules
+release therefore gets a fresh mirror. There are deliberately no
+`restore-keys`, so the release gate never depends on which older caches
+happened to exist.
+
+Rebuilding the whole mirror takes a few minutes and about 400MB, plus a few
+minutes for the closure.
 
 ## Corpus semantics
 
