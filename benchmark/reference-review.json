@@ -34,5 +34,7 @@
     "noisy-rust-lang-rust": "False positive: CI SDK download/network constants are ordinary build infrastructure, not covert network communication."
   },
   "accepted": {},
-  "acceptedSchema": "reviews holds prose for a human. accepted is what the gate reads: each entry names one finding on one sample by pattern and file at one pinned ref. A finding that differs in any of those still fails, and an entry whose ref no longer matches the corpus is ignored, so a pin bump re-opens the question."
+  "acceptedSchema": "reviews holds prose for a human. accepted is what the gate reads: each entry names one finding on one sample by pattern and file at one pinned ref. A finding that differs in any of those still fails, and an entry whose ref no longer matches the corpus is ignored, so a pin bump re-opens the question.",
+  "acceptedMisses": {},
+  "acceptedMissesSchema": "Under --enforce-gates every completed sample that misses its expected verdict fails the run unless an entry here accepts it. Keyed by sample id; each entry is { readers, verdict, ref, reason }: readers lists the reader(s) it covers (tarball, per-file), verdict is the observed verdict it accepts, ref is the immutableRef the sample was reviewed at, and reason says why. A verdict worse than the accepted one, another reader or another ref still fails; an entry missing a field fails the run on its own."
 }

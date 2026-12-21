@@ -2,14 +2,15 @@ import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { dirname, join } from "node:path"
+import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { scanGitHubRepo } from "@flagrix/scanner-core"
 
 import { expandCorpus } from "./samples.mjs"
-import { gateReport } from "./gates.mjs"
+import { gateReport, missWarnings } from "./gates.mjs"
 import { acceptedFinding, findingRule } from "./accepted.mjs"
+import { normalizeSignatures } from "./signatures.mjs"
 
 const benchmarkDir = dirname(fileURLToPath(import.meta.url))
 const projectDir = join(benchmarkDir, "..")
@@ -129,17 +130,6 @@ async function loadCorpus() {
     const additions = await readJson(join(benchmarkDir, "github-projects.json"))
     const osv = await readJson(join(benchmarkDir, "osv-malicious-packages.json"))
     return { corpus: expandCorpus(corpus, additions, osv), path: SOURCE_CORPUS }
-  }
-}
-
-function normalizeSignatures(data) {
-  return {
-    version: data.version,
-    lastUpdated: new Date(data.lastUpdated ?? 0),
-    maliciousPackages: data.maliciousPackages ?? data.malicious_packages ?? [],
-    yaraRules: data.yaraRules ?? data.yara_rules ?? [],
-    knownBadHashes: data.knownBadHashes ?? data.known_bad_hashes ?? [],
-    userProfileRules: data.userProfileRules ?? data.user_profile_rules,
   }
 }
 
@@ -272,6 +262,10 @@ function githubPrefetchFetch(baseFetch) {
     const files = []
     for (const item of tree.tree ?? []) {
       if (item.type !== "blob") continue
+      // GraphQL answers a symlink with its link text. The Contents API follows
+      // a link to a regular file, and that is what the scanner reads, so leave
+      // links to it.
+      if (item.mode === "120000") continue
       const eligible = GITHUB_PRIORITY_FILES.some((name) => item.path.endsWith(name)) ||
         GITHUB_CONFIG_FILE_PATTERNS.some((pattern) => pattern.test(item.path)) ||
         GITHUB_SCANNABLE_EXTENSIONS.some((extension) => item.path.endsWith(extension))
@@ -645,8 +639,9 @@ function toCsv(results, metadata) {
 }
 
 // Loaded once in main(); empty when the file is missing or malformed, which
-// makes every finding count.
+// makes every finding and every missed verdict count.
 let acceptedReviews = {}
+let acceptedMisses = {}
 
 /** `latest-tarball` or `latest-per-file`: results are kept apart per reader. */
 function latestName(metadata) {
@@ -690,15 +685,18 @@ async function main() {
   try {
     const review = await readJson(join(benchmarkDir, "reference-review.json"))
     acceptedReviews = review.accepted ?? {}
+    acceptedMisses = review.acceptedMisses ?? {}
   } catch {
     acceptedReviews = {}
+    acceptedMisses = {}
   }
 
   const signatures = normalizeSignatures(rawSignatures)
   const metadata = {
     benchmarkVersion: corpus.benchmarkVersion,
     runAt: new Date().toISOString(),
-    corpusPath,
+    // Relative to the project, so a committed snapshot carries no machine path.
+    corpusPath: relative(projectDir, corpusPath),
     cliVersion: cliPackage.version,
     engineVersion: corePackage.version,
     // npm strips gitHead from some publishes; null means "as published on the
@@ -780,13 +778,16 @@ async function main() {
     // corpora it left out, so an unevaluated gate only counts against a run
     // that was asked to cover everything.
     const scoped = Boolean(options.corpus || options.sample || options.limit)
-    enforceGates(report.metrics, { requireEveryGate: !scoped })
+    enforceGates(report, { requireEveryGate: !scoped })
+  } else {
+    // Interactive use: report misses, fail nothing.
+    for (const warning of missWarnings(report)) console.error(`benchmark: warning: ${warning}`)
   }
 }
 
 /** Report the gate verdict and fail the process when it is negative. */
-function enforceGates(metrics, { requireEveryGate }) {
-  const { problems, warnings } = gateReport(metrics, { requireEveryGate })
+function enforceGates(report, { requireEveryGate }) {
+  const { problems, warnings } = gateReport(report, { requireEveryGate, acceptedMisses })
   for (const warning of warnings) console.error(`benchmark: warning: ${warning}`)
   if (problems.length === 0) {
     console.error("benchmark: all gates passed")

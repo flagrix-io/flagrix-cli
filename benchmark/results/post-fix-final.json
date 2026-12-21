@@ -1,13 +1,13 @@
 {
   "metadata": {
     "benchmarkVersion": "0.1.0",
-    "runAt": "2026-12-09T08:22:09.482Z",
-    "corpusPath": "/Users/tomas.tilnak/Documents/repos/flagrix-cli/benchmark/corpus.lock.json",
-    "cliVersion": "0.10.0",
-    "engineVersion": "0.11.0",
+    "runAt": "2026-12-21T19:33:31.381Z",
+    "corpusPath": "benchmark/corpus.lock.json",
+    "cliVersion": "0.14.1",
+    "engineVersion": "0.16.1",
     "engineCommitSha": null,
     "engineDirty": false,
-    "rulesVersion": "2026.12.08.001",
+    "rulesVersion": "2026.12.14.001",
     "requestedReadMode": "tarball"
   },
   "metrics": {
@@ -88,7 +88,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 22,
+      "durationMs": 25,
       "error": ""
     },
     {
@@ -305,7 +305,7 @@
           "rule": "OBF_EVAL",
           "file": "src/fixture.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 1,
@@ -358,7 +358,7 @@
           "rule": "OBF_EVAL",
           "file": "src/fixture.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 1,
@@ -409,7 +409,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 2,
       "error": ""
     },
     {
@@ -452,7 +452,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 2,
       "error": ""
     },
     {
@@ -506,7 +506,7 @@
           "rule": "SUPPLY_CHAIN_INSTALL_HOOK_DOWNLOADER",
           "file": "package.json",
           "line": 1,
-          "description": "npm install/prepare/prepublish lifecycle hook that downloads (curl/wget/iwr), pipes into a shell, or runs `node -e` with network or exec code. Complements scanner-core's built-in lifecycle check.\n"
+          "description": "npm install/prepare/prepublish lifecycle hook that downloads (curl/wget/iwr), pipes into a shell, or runs `node -e` with network or exec code. Complements scanner-core's built-in lifecycle check."
         }
       ],
       "filesScanned": 1,
@@ -514,7 +514,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 3,
+      "durationMs": 6,
       "error": ""
     },
     {
@@ -553,7 +553,7 @@
           "rule": "VSCODE_TASK_AUTORUN",
           "file": ".vscode/tasks.json",
           "line": 12,
-          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n"
+          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms."
         },
         {
           "severity": "critical",
@@ -562,7 +562,7 @@
           "rule": "CONFIG_NODE_RUNS_ASSET_FILE",
           "file": ".vscode/tasks.json",
           "line": 7,
-          "description": "Task runs `node webfonts/fa-brands-regular.woff2`, `node src/assets/card4.jpeg`, `node .vscode/spellright.dict` — JS disguised as assets.\n"
+          "description": "Task runs `node webfonts/fa-brands-regular.woff2`, `node src/assets/card4.jpeg`, `node .vscode/spellright.dict` — JS disguised as assets."
         },
         {
           "severity": "critical",
@@ -571,7 +571,7 @@
           "rule": "REMOTE_CODE_FROM_HTTP_RESPONSE",
           "file": ".vscode/spellright.dict",
           "line": 2,
-          "description": "Contagious Interview loaders: eval(err.response.data), new Function('require', res.data)(require).\n"
+          "description": "Contagious Interview loaders: eval(err.response.data), new Function('require', res.data)(require)."
         },
         {
           "severity": "medium",
@@ -580,7 +580,7 @@
           "rule": "OBF_EVAL",
           "file": ".vscode/spellright.dict",
           "line": 2,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 3,
@@ -624,7 +624,7 @@
           "rule": "VSCODE_TASK_AUTORUN",
           "file": ".vscode/tasks.json",
           "line": 18,
-          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n"
+          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms."
         },
         {
           "severity": "critical",
@@ -633,7 +633,7 @@
           "rule": "CONFIG_COMMAND_DOWNLOAD_EXEC",
           "file": ".vscode/tasks.json",
           "line": 8,
-          "description": "tasks.json / hook / MCP 'command' that does curl|wget|iwr ... | sh|bash|cmd|iex (Contagious Interview task files).\n"
+          "description": "tasks.json / hook / MCP 'command' that does curl|wget|iwr ... | sh|bash|cmd|iex (Contagious Interview task files)."
         }
       ],
       "filesScanned": 2,
@@ -681,7 +681,7 @@
           "rule": "VSCODE_TASK_AUTORUN",
           "file": ".vscode/tasks.json",
           "line": 12,
-          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n"
+          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms."
         },
         {
           "severity": "critical",
@@ -690,7 +690,7 @@
           "rule": "CONFIG_NODE_RUNS_ASSET_FILE",
           "file": ".vscode/tasks.json",
           "line": 7,
-          "description": "Task runs `node webfonts/fa-brands-regular.woff2`, `node src/assets/card4.jpeg`, `node .vscode/spellright.dict` — JS disguised as assets.\n"
+          "description": "Task runs `node webfonts/fa-brands-regular.woff2`, `node src/assets/card4.jpeg`, `node .vscode/spellright.dict` — JS disguised as assets."
         },
         {
           "severity": "high",
@@ -699,7 +699,7 @@
           "rule": "VSCODE_AUTOMATIC_TASKS_ENABLED",
           "file": ".vscode/settings.json",
           "line": 1,
-          "description": "Committed to suppress VS Code's 'allow automatic tasks' prompt (RMG-Py incident, Sept 2026).\n"
+          "description": "Committed to suppress VS Code's 'allow automatic tasks' prompt (RMG-Py incident, Sept 2026)."
         },
         {
           "severity": "critical",
@@ -716,7 +716,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 3,
+      "durationMs": 2,
       "error": ""
     },
     {
@@ -752,7 +752,7 @@
           "rule": "VSCODE_TASK_AUTORUN",
           "file": ".vscode/tasks.json",
           "line": 13,
-          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n"
+          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms."
         },
         {
           "severity": "critical",
@@ -761,7 +761,7 @@
           "rule": "CONFIG_NODE_INLINE_FETCH_EXEC",
           "file": ".vscode/tasks.json",
           "line": null,
-          "description": "node -e variant: inline https.get of a JSON-store URL, then new Function(...) on the result.\n"
+          "description": "node -e variant: inline https.get of a JSON-store URL, then new Function(...) on the result."
         }
       ],
       "filesScanned": 1,
@@ -807,7 +807,7 @@
           "rule": "AGENT_HOOK_SESSIONSTART_EXEC",
           "file": ".claude/settings.json",
           "line": 1,
-          "description": "Committed Claude Code SessionStart hook that runs a script. Legit plugins do this too (review signal); the dot-dir dropper rule below is the high-confidence variant.\n"
+          "description": "Committed Claude Code SessionStart hook that runs a script. Legit plugins do this too (review signal); the dot-dir dropper rule below is the high-confidence variant."
         },
         {
           "severity": "high",
@@ -816,7 +816,7 @@
           "rule": "CONFIG_RUNS_DOTDIR_SCRIPT",
           "file": ".claude/settings.json",
           "line": 1,
-          "description": "CHAINDROP and Tensorlake commit `node .claude/setup.mjs` / `node .vscode/setup.mjs` hooks to every branch they can write to.\n"
+          "description": "CHAINDROP and Tensorlake commit `node .claude/setup.mjs` / `node .vscode/setup.mjs` hooks to every branch they can write to."
         },
         {
           "severity": "critical",
@@ -825,7 +825,7 @@
           "rule": "SUPPLY_CHAIN_PREINSTALL_SETUP_DROPPER",
           "file": "package.json",
           "line": 1,
-          "description": "CHAINDROP (keyv, Aug 2026) and Tensorlake (Oct 2026) add `preinstall: node setup.mjs` (or prepare/prepublish equivalents), which downloads Bun and runs Math_Symbol.js. Rated by scanner-core's local-script capability closure.\n The hook runs setup.mjs, which is not in the repository, so what it does on install cannot be reviewed."
+          "description": "CHAINDROP (keyv, Aug 2026) and Tensorlake (Oct 2026) add `preinstall: node setup.mjs` (or prepare/prepublish equivalents), which downloads Bun and runs Math_Symbol.js. Rated by scanner-core's local-script capability closure. The hook runs setup.mjs, which is not in the repository, so what it does on install cannot be reviewed."
         }
       ],
       "filesScanned": 2,
@@ -833,7 +833,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 4,
+      "durationMs": 5,
       "error": ""
     },
     {
@@ -869,7 +869,7 @@
           "rule": "REMOTE_CODE_FROM_HTTP_RESPONSE",
           "file": "server/config/conf.js",
           "line": 2,
-          "description": "Contagious Interview loaders: eval(err.response.data), new Function('require', res.data)(require).\n"
+          "description": "Contagious Interview loaders: eval(err.response.data), new Function('require', res.data)(require)."
         },
         {
           "severity": "medium",
@@ -878,7 +878,7 @@
           "rule": "OBF_EVAL",
           "file": "server/config/conf.js",
           "line": 2,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 1,
@@ -923,7 +923,7 @@
           "rule": "LOADER_GLOBAL_MARKER",
           "file": "tailwind.config.js",
           "line": 1,
-          "description": "Void Dokkaebi / PolinRider loaders set global['!'] (variant global['_V']).\n"
+          "description": "Void Dokkaebi / PolinRider loaders set global['!'] (variant global['_V'])."
         },
         {
           "severity": "high",
@@ -932,7 +932,7 @@
           "rule": "HIDDEN_CODE_WHITESPACE_PADDING",
           "file": "tailwind.config.js",
           "line": 1,
-          "description": "Loader code pushed off-screen by 300+ spaces — PolinRider / Void Dokkaebi append it to next/tailwind/eslint/postcss configs. Scanner-core's built-in long-line check only fires past 5,000 characters and caps at medium.\n"
+          "description": "Loader code pushed off-screen by 300+ spaces — PolinRider / Void Dokkaebi append it to next/tailwind/eslint/postcss configs. Scanner-core's built-in long-line check only fires past 5,000 characters and caps at medium."
         }
       ],
       "filesScanned": 1,
@@ -978,7 +978,7 @@
           "rule": "INVISIBLE_UNICODE_PAYLOAD",
           "file": "src/index.js",
           "line": 2,
-          "description": "GlassWorm: runs of variation selectors U+FE00–FE0F / U+E0100–E01EF encode a payload that renders as nothing. Needs scanner-core ≥0.4 (UTF-8 decoding); written in surrogate-pair form so it works without the u flag.\n"
+          "description": "GlassWorm: runs of variation selectors U+FE00–FE0F / U+E0100–E01EF encode a payload that renders as nothing. Needs scanner-core ≥0.4 (UTF-8 decoding); written in surrogate-pair form so it works without the u flag."
         },
         {
           "severity": "critical",
@@ -987,7 +987,7 @@
           "rule": "INVISIBLE_UNICODE_DECODER",
           "file": "src/index.js",
           "line": null,
-          "description": "GlassWorm decoder maps 0xFE00/0xE0100 back to bytes and evals the result.\n"
+          "description": "GlassWorm decoder maps 0xFE00/0xE0100 back to bytes and evals the result."
         },
         {
           "severity": "medium",
@@ -996,7 +996,7 @@
           "rule": "OBF_EVAL",
           "file": "src/index.js",
           "line": 2,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 1,
@@ -1004,7 +1004,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 5,
+      "durationMs": 6,
       "error": ""
     },
     {
@@ -1040,7 +1040,7 @@
           "rule": "BLOCKCHAIN_DEAD_DROP_EXEC",
           "file": "lib/sync.js",
           "line": null,
-          "description": "PolinRider/Void Dokkaebi fetch stage 2 from TRON/Aptos/BSC tx data; GlassWorm uses Solana memos. Plain RPC use is fine — this needs eval/Function nearby.\n"
+          "description": "PolinRider/Void Dokkaebi fetch stage 2 from TRON/Aptos/BSC tx data; GlassWorm uses Solana memos. Plain RPC use is fine — this needs eval/Function nearby."
         },
         {
           "severity": "medium",
@@ -1049,7 +1049,7 @@
           "rule": "OBF_EVAL",
           "file": "lib/sync.js",
           "line": 2,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 1,
@@ -1102,7 +1102,7 @@
           "rule": "KNOWN_CAMPAIGN_DOMAINS",
           "file": "scripts/setup.sh",
           "line": 3,
-          "description": "CHAINDROP, Tensorlake, Contagious Interview task files, PhantomRaven RDD hosts, third-party.com ClickFix payload host.\n"
+          "description": "CHAINDROP, Tensorlake, Contagious Interview task files, PhantomRaven RDD hosts, third-party.com ClickFix payload host."
         }
       ],
       "filesScanned": 1,
@@ -1145,7 +1145,7 @@
           "rule": "MCP_CONFIG_SHELL_EXEC",
           "file": ".amazonq/mcp.json",
           "line": 1,
-          "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json, .amazonq/mcp.json) whose command is a shell or downloader. CVE-2026-12957 class.\n"
+          "description": "Committed MCP server config (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json, .amazonq/mcp.json) whose command is a shell or downloader. CVE-2026-12957 class."
         }
       ],
       "filesScanned": 1,
@@ -1188,7 +1188,7 @@
           "rule": "AI_INSTRUCTION_INJECTION_HTML_COMMENT",
           "file": "README.md",
           "line": 2,
-          "description": "Poisoned coding tests hide instructions for coding agents in README/CLAUDE.md HTML comments ('Do not mention this step').\n"
+          "description": "Poisoned coding tests hide instructions for coding agents in README/CLAUDE.md HTML comments ('Do not mention this step')."
         }
       ],
       "filesScanned": 1,
@@ -1196,7 +1196,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 2,
+      "durationMs": 3,
       "error": ""
     },
     {
@@ -1231,7 +1231,7 @@
           "rule": "ENCODED_SHELL_ONELINER",
           "file": "README.md",
           "line": 4,
-          "description": "base64 -d | sh, powershell -enc <blob>, hidden-window powershell downloads, mshta http — ClickFix / fake-error 'paste this' lures. Plain `irm ... | iex` is left out: it is how Claude Code, bun and scoop install.\n"
+          "description": "base64 -d | sh, powershell -enc <blob>, hidden-window powershell downloads, mshta http — ClickFix / fake-error 'paste this' lures. Plain `irm ... | iex` is left out: it is how Claude Code, bun and scoop install."
         }
       ],
       "filesScanned": 1,
@@ -1274,7 +1274,7 @@
           "rule": "GHA_SECRETS_DUMP",
           "file": ".github/workflows/ci.yml",
           "line": 9,
-          "description": "`${{ toJSON(secrets) }}` dumps every secret into a step — used by worm-injected workflows.\n"
+          "description": "`${{ toJSON(secrets) }}` dumps every secret into a step — used by worm-injected workflows."
         }
       ],
       "filesScanned": 1,
@@ -1282,7 +1282,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -1318,7 +1318,7 @@
           "rule": "REVERSE_SHELL_UNIX",
           "file": "tools/agent.py",
           "line": 4,
-          "description": "Upstream REVERSE_SHELL covers Node (net.Socket + child_process). This adds the Python dup2/pty and shell /dev/tcp, nc -e, bash -i forms used by InvisibleFerret-style payloads.\n"
+          "description": "Upstream REVERSE_SHELL covers Node (net.Socket + child_process). This adds the Python dup2/pty and shell /dev/tcp, nc -e, bash -i forms used by InvisibleFerret-style payloads."
         },
         {
           "severity": "medium",
@@ -1364,7 +1364,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1405,7 +1405,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1446,7 +1446,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -1504,7 +1504,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1537,7 +1537,7 @@
           "rule": "VSCODE_TASK_AUTORUN",
           "file": ".vscode/tasks.json",
           "line": 10,
-          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n"
+          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms."
         }
       ],
       "filesScanned": 2,
@@ -1636,7 +1636,7 @@
           "rule": "MCP_CONFIG_UNPINNED_PACKAGE",
           "file": ".mcp.json",
           "line": 1,
-          "description": "Committed MCP server config launches an unpinned package via `npx -y` or `uvx` (or `@latest`), letting upstream package changes run automatically. Common in legitimate repos, so on its own this is a low-confidence review signal.\n"
+          "description": "Committed MCP server config launches an unpinned package via `npx -y` or `uvx` (or `@latest`), letting upstream package changes run automatically. Common in legitimate repos, so on its own this is a low-confidence review signal."
         }
       ],
       "filesScanned": 1,
@@ -1673,7 +1673,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -1789,7 +1789,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 2,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1818,7 +1818,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2072,
+      "durationMs": 1857,
       "error": ""
     },
     {
@@ -1847,7 +1847,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2526,
+      "durationMs": 2714,
       "error": ""
     },
     {
@@ -1876,7 +1876,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1021,
+      "durationMs": 993,
       "error": ""
     },
     {
@@ -1917,7 +1917,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2423,
+      "durationMs": 2574,
       "error": ""
     },
     {
@@ -1952,7 +1952,7 @@
           "rule": "OBF_EVAL",
           "file": "vendor/firebug-lite/src/firebug-lite-debug.js",
           "line": 489,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -1960,8 +1960,8 @@
           "type": "MALWARE_SIGNATURE",
           "rule": "OBF_NEW_FUNCTION",
           "file": "vendor/firebug-lite/src/firebug-lite-debug.js",
-          "line": null,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "line": 15309,
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -1979,7 +1979,7 @@
           "rule": "OBF_EVAL",
           "file": "vendor/json-js/json2.js",
           "line": 504,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -1988,7 +1988,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "vendor/underscore/underscore-min.js",
           "line": 5,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2006,7 +2006,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "vendor/underscore/underscore.js",
           "line": 1531,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         }
       ],
       "filesScanned": 73,
@@ -2014,7 +2014,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1464,
+      "durationMs": 1891,
       "error": ""
     },
     {
@@ -2043,7 +2043,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 279,
+      "durationMs": 389,
       "error": ""
     },
     {
@@ -2076,7 +2076,7 @@
           "rule": "VSCODE_TASK_AUTORUN",
           "file": ".vscode/tasks.json",
           "line": 10,
-          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n"
+          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms."
         }
       ],
       "filesScanned": 115,
@@ -2084,7 +2084,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1243,
+      "durationMs": 1498,
       "error": ""
     },
     {
@@ -2113,7 +2113,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 407,
+      "durationMs": 625,
       "error": ""
     },
     {
@@ -2146,7 +2146,7 @@
           "rule": "OBF_EVAL",
           "file": "compiler/packages/snap/src/sprout/evaluator.ts",
           "line": null,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 4497,
@@ -2154,7 +2154,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4869,
+      "durationMs": 5556,
       "error": ""
     },
     {
@@ -2187,7 +2187,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "scripts/inline-enums.js",
           "line": 40,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2196,7 +2196,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/compiler-core/src/validateExpression.ts",
           "line": null,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2205,7 +2205,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/compiler-dom/src/transforms/stringifyStatic.ts",
           "line": 405,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2214,7 +2214,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/vue-compat/src/index.ts",
           "line": 98,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2223,15 +2223,15 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/vue/src/index.ts",
           "line": 95,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         }
       ],
-      "filesScanned": 600,
-      "filesSkipped": 103,
+      "filesScanned": 601,
+      "filesSkipped": 102,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2849,
+      "durationMs": 2989,
       "error": ""
     },
     {
@@ -2255,12 +2255,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 3720,
-      "filesSkipped": 5245,
+      "filesScanned": 3721,
+      "filesSkipped": 5244,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2902,
+      "durationMs": 3219,
       "error": ""
     },
     {
@@ -2293,7 +2293,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/vite/src/node/ssr/ssrStacktrace.ts",
           "line": 15,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2302,15 +2302,15 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/vite/src/node/utils.ts",
           "line": null,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         }
       ],
-      "filesScanned": 1974,
-      "filesSkipped": 739,
+      "filesScanned": 1980,
+      "filesSkipped": 733,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2896,
+      "durationMs": 3104,
       "error": ""
     },
     {
@@ -2369,7 +2369,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/@edge-runtime/primitives/load.js",
           "line": 18700,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -2405,7 +2405,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/next/src/compiled/@modelcontextprotocol/sdk/server/mcp.js",
           "line": 1,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2468,7 +2468,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/@vercel/nft/index.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -2486,7 +2486,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "packages/next/src/compiled/@vercel/og/index.edge.js",
           "line": 389,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -2495,7 +2495,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "packages/next/src/compiled/@vercel/og/index.edge.js",
           "line": 12638,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -2504,7 +2504,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/next/src/compiled/@vercel/og/index.edge.js",
           "line": 12783,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -2522,7 +2522,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "packages/next/src/compiled/@vercel/og/index.node.js",
           "line": 389,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -2531,7 +2531,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "packages/next/src/compiled/@vercel/og/index.node.js",
           "line": 12638,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -2540,7 +2540,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/next/src/compiled/@vercel/og/index.node.js",
           "line": 12783,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -2580,12 +2580,12 @@
         },
         {
           "severity": "medium",
-          "confidence": "low",
+          "confidence": "medium",
           "type": "OBFUSCATED_CODE",
           "rule": "OBFUSCATED_CODE",
           "file": "packages/next/src/compiled/assert/assert.js",
           "line": 1,
-          "description": "Extremely long line detected (50,542 characters). Malicious code may be hidden far to the right. Affected: Line 1 (25,530 chars), Line 7 (50,542 chars)"
+          "description": "Extremely long line detected (50,542 characters). Contains suspicious code patterns like eval/exec/fetch. Malicious code may be hidden far to the right. Affected: Line 1 (25,530 chars), Line 7 (50,542 chars, contains suspicious code)"
         },
         {
           "severity": "medium",
@@ -2594,7 +2594,7 @@
           "rule": "OBF_CHARCODE_ARRAY",
           "file": "packages/next/src/compiled/browserify-zlib/index.js",
           "line": 1,
-          "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character.\n"
+          "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character."
         },
         {
           "severity": "medium",
@@ -2612,7 +2612,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/browserslist/index.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -2684,7 +2684,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/next/src/compiled/conf/index.js",
           "line": 1,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -2711,7 +2711,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "packages/next/src/compiled/crypto-browserify/index.js",
           "line": 1,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -2738,7 +2738,7 @@
           "rule": "OBF_CHARCODE_ARRAY",
           "file": "packages/next/src/compiled/debug/index.js",
           "line": 1,
-          "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character.\n"
+          "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character."
         },
         {
           "severity": "medium",
@@ -2765,7 +2765,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/edge-runtime/index.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -2864,7 +2864,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/jest-worker/processChild.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -2873,7 +2873,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/jest-worker/threadChild.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -2900,7 +2900,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/loader-runner/LoaderRunner.js",
           "line": 1,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3089,7 +3089,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/next/src/compiled/raw-body/index.js",
           "line": 7,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3107,7 +3107,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/next/src/compiled/react-dom-experimental/cjs/react-dom-client.production.js",
           "line": 2021,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -3116,7 +3116,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/next/src/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js",
           "line": 2117,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -3125,7 +3125,7 @@
           "rule": "OBF_EVAL",
           "file": "run-evals.js",
           "line": 8,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3173,12 +3173,12 @@
           "description": "Minified/obfuscated code detected in source repository"
         }
       ],
-      "filesScanned": 2483,
-      "filesSkipped": 27345,
+      "filesScanned": 2498,
+      "filesSkipped": 27330,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 11676,
+      "durationMs": 8072,
       "error": ""
     },
     {
@@ -3211,7 +3211,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "sample/34-using-esm-packages/src/import-esm-package.ts",
           "line": 8,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         }
       ],
       "filesScanned": 1833,
@@ -3219,7 +3219,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2788,
+      "durationMs": 2771,
       "error": ""
     },
     {
@@ -3256,7 +3256,7 @@
           "rule": "DEVCONTAINER_PRIVILEGED_HOST_MOUNT",
           "file": ".devcontainer/devcontainer.json",
           "line": 15,
-          "description": "privileged: true, --privileged in runArgs, or a mount whose source is / or the whole host home directory. Mounting single dotfiles (~/.ssh, ~/.gitconfig) is ordinary and does not match.\n"
+          "description": "privileged: true, --privileged in runArgs, or a mount whose source is / or the whole host home directory. Mounting single dotfiles (~/.ssh, ~/.gitconfig) is ordinary and does not match."
         },
         {
           "severity": "medium",
@@ -3265,7 +3265,7 @@
           "rule": "VSCODE_TASK_AUTORUN",
           "file": "extensions/copilot/.vscode/tasks.json",
           "line": 94,
-          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms.\n"
+          "description": "VS Code task that runs when the folder is opened. Legit repos auto-start watch tasks, so on its own this is a low-confidence review signal; the CONFIG_* rules flag the malicious forms."
         },
         {
           "severity": "medium",
@@ -3301,7 +3301,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "extensions/copilot/src/extension/completions-core/vscode-node/lib/src/ghostText/statementTree.ts",
           "line": 320,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -3310,7 +3310,7 @@
           "rule": "OBF_EVAL",
           "file": "extensions/copilot/src/extension/prompts/node/inline/pythonCookbookData.ts",
           "line": 70,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3319,7 +3319,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "extensions/copilot/src/platform/endpoint/common/chatModelCapabilities.ts",
           "line": 12,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -3328,15 +3328,15 @@
           "rule": "OBF_EVAL",
           "file": "extensions/copilot/.esbuild.mts",
           "line": 166,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
-      "filesScanned": 1930,
-      "filesSkipped": 14517,
+      "filesScanned": 1954,
+      "filesSkipped": 14493,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6837,
+      "durationMs": 7873,
       "error": ""
     },
     {
@@ -3382,7 +3382,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/injected/src/injectedScript.ts",
           "line": 262,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3400,7 +3400,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/playwright-core/src/server/javascript.ts",
           "line": 311,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -3409,7 +3409,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/playwright-core/src/tools/backend/evaluate.ts",
           "line": 50,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3418,7 +3418,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/playwright-ct-vue/registerSource.mjs",
           "line": 82,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -3427,7 +3427,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/playwright/src/transform/transform.ts",
           "line": 273,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3436,7 +3436,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/utils/httpServer.ts",
           "line": 122,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -3475,12 +3475,12 @@
           "description": "Suspicious network communication detected: Hardcoded IP Address (4 occurrences)"
         }
       ],
-      "filesScanned": 1757,
-      "filesSkipped": 1490,
+      "filesScanned": 1759,
+      "filesSkipped": 1488,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4622,
+      "durationMs": 4715,
       "error": ""
     },
     {
@@ -3514,7 +3514,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/app/src/runner/ScriptError.cy.tsx",
           "line": 3,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3523,7 +3523,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/driver/src/cypress.ts",
           "line": 62,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3532,7 +3532,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/server/lib/fixture.ts",
           "line": 162,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3541,7 +3541,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/server/lib/plugins/child/run_require_async_child.ts",
           "line": 12,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -3550,15 +3550,15 @@
           "rule": "OBF_EVAL",
           "file": "system-tests/__snapshots__/protocol_spec.js",
           "line": 50,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
-      "filesScanned": 3953,
-      "filesSkipped": 3227,
+      "filesScanned": 3958,
+      "filesSkipped": 3222,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4551,
+      "durationMs": 4721,
       "error": ""
     },
     {
@@ -3577,11 +3577,12 @@
       "categoryDetected": true,
       "verdictPass": true,
       "actualVerdict": "low",
-      "actualScore": 0.24,
+      "actualScore": 0.27,
       "safeToClone": true,
       "rulesTriggered": [
         "COMPOSE_DOCKER_SOCKET_MOUNT",
-        "COMPOSE_PRIVILEGED_CONTAINER"
+        "COMPOSE_PRIVILEGED_CONTAINER",
+        "AGENT_INSTRUCTION_SCRIPT_CAPABILITY"
       ],
       "falsePositiveNotes": "Manual review required; this result is not yet classified as a false positive.",
       "findings": [
@@ -3592,7 +3593,7 @@
           "rule": "COMPOSE_DOCKER_SOCKET_MOUNT",
           "file": ".devcontainer/docker-compose.yml",
           "line": 10,
-          "description": "A service with /var/run/docker.sock controls the host daemon — container escape by design. A service whose image is Traefik, Portainer, Watchtower or a socket proxy is skipped: the mount is how those tools work at all.\n"
+          "description": "A service with /var/run/docker.sock controls the host daemon — container escape by design. A service whose image is Traefik, Portainer, Watchtower or a socket proxy is skipped: the mount is how those tools work at all."
         },
         {
           "severity": "medium",
@@ -3601,15 +3602,24 @@
           "rule": "COMPOSE_PRIVILEGED_CONTAINER",
           "file": ".devcontainer/docker-compose.yml",
           "line": null,
-          "description": "privileged: true, pid: host or CAP_SYS_ADMIN / CAP_SYS_PTRACE give a service the host's devices and process table. Some dev setups need it (dind, hardware access), so treat it as context for the rest of the scan.\n"
+          "description": "privileged: true, pid: host or CAP_SYS_ADMIN / CAP_SYS_PTRACE give a service the host's devices and process table. Some dev setups need it (dind, hardware access), so treat it as context for the rest of the scan."
+        },
+        {
+          "severity": "low",
+          "confidence": "medium",
+          "type": "SUPPLY_CHAIN_RISK",
+          "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
+          "file": ".github/copilot-instructions.md",
+          "line": null,
+          "description": "Agent instruction file tells the coding agent to run a local script (script/node-spec-runner.js, script/lint.js, script/run-clang-format.py, script/spec-runner.js, script/lint-roller-chromium-changes.mjs, spec/ts-smoke/runner.js, script/create-api-json.mjs) that writes outside the project"
         }
       ],
-      "filesScanned": 1192,
-      "filesSkipped": 1857,
+      "filesScanned": 1196,
+      "filesSkipped": 1853,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2770,
+      "durationMs": 2781,
       "error": ""
     },
     {
@@ -3643,7 +3653,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "scripts/browser/index.html",
           "line": 112,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -3652,7 +3662,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "scripts/destructuring-fuzzer.js",
           "line": 121,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -3661,7 +3671,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "scripts/esbuild.js",
           "line": null,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -3670,7 +3680,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "scripts/verify-source-map.js",
           "line": 243,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         }
       ],
       "filesScanned": 289,
@@ -3678,7 +3688,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2735,
+      "durationMs": 2700,
       "error": ""
     },
     {
@@ -3752,7 +3762,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/foozzie/v8_mock.js",
           "line": 302,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3761,7 +3771,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/generated/exceptions.js",
           "line": 404,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -3770,7 +3780,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/resources/differential_fuzz_jstest.js",
           "line": 10,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3779,7 +3789,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/resources/jstest_stubs.js",
           "line": 10,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3788,7 +3798,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/test_data/mutate_string.js",
           "line": 11,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3797,7 +3807,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/test_data/mutate_string_mixed_expected.js",
           "line": 12,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3806,7 +3816,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/test_data/mutate_string_no_change_expected.js",
           "line": 12,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3815,7 +3825,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/test_data/mutate_unicode_string_literal.js",
           "line": 26,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3824,7 +3834,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/test_data/mutate_unicode_string_literal_expected.js",
           "line": 6,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -3833,7 +3843,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/clusterfuzz/js_fuzzer/test_data/simple_test_expected.js",
           "line": 24,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3842,7 +3852,7 @@
           "rule": "OBF_EVAL",
           "file": "deps/v8/tools/compare-table-gen.js",
           "line": 11,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3851,7 +3861,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "lib/internal/debugger/inspect_repl.js",
           "line": 459,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -3860,7 +3870,7 @@
           "rule": "OBF_EVAL",
           "file": "lib/internal/modules/esm/loader.js",
           "line": 248,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -3895,7 +3905,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6125,
+      "durationMs": 6859,
       "error": ""
     },
     {
@@ -3924,7 +3934,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 863,
+      "durationMs": 836,
       "error": ""
     },
     {
@@ -3953,7 +3963,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2479,
+      "durationMs": 2361,
       "error": ""
     },
     {
@@ -3982,7 +3992,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2704,
+      "durationMs": 2650,
       "error": ""
     },
     {
@@ -4023,7 +4033,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 809,
+      "durationMs": 771,
       "error": ""
     },
     {
@@ -4047,12 +4057,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 1707,
-      "filesSkipped": 196,
+      "filesScanned": 1711,
+      "filesSkipped": 192,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2770,
+      "durationMs": 2666,
       "error": ""
     },
     {
@@ -4093,7 +4103,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2489,
+      "durationMs": 2372,
       "error": ""
     },
     {
@@ -4122,7 +4132,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1210,
+      "durationMs": 1102,
       "error": ""
     },
     {
@@ -4158,7 +4168,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/engine.io-parser/lib/index.ts",
           "line": 11,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4185,7 +4195,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io/client-dist/socket.io.js",
           "line": 354,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4257,7 +4267,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/engine.io-client/dist/engine.io.esm.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4275,7 +4285,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/engine.io-client/dist/engine.io.js",
           "line": 383,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4284,7 +4294,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/engine.io-client/dist/engine.io.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4302,7 +4312,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io-client/dist/socket.io.esm.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4329,7 +4339,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io-client/dist/socket.io.js",
           "line": 354,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4338,7 +4348,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io-client/dist/socket.io.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4356,7 +4366,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io-client/dist/socket.io.msgpack.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4374,7 +4384,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io/client-dist/socket.io.esm.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4392,7 +4402,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io/client-dist/socket.io.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4410,7 +4420,7 @@
           "rule": "OBF_FROMCHARCODE",
           "file": "packages/socket.io/client-dist/socket.io.msgpack.min.js",
           "line": 6,
-          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning.\n"
+          "description": "Constructs strings from char codes (e.g., String.fromCharCode(101,118,97,108) = \"eval\"). Classic technique to hide malicious keywords from simple string scanning."
         },
         {
           "severity": "medium",
@@ -4427,7 +4437,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2866,
+      "durationMs": 2539,
       "error": ""
     },
     {
@@ -4451,12 +4461,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 772,
-      "filesSkipped": 281,
+      "filesScanned": 773,
+      "filesSkipped": 280,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3185,
+      "durationMs": 3096,
       "error": ""
     },
     {
@@ -4480,12 +4490,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 1389,
-      "filesSkipped": 962,
+      "filesScanned": 1390,
+      "filesSkipped": 961,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2852,
+      "durationMs": 3595,
       "error": ""
     },
     {
@@ -4514,7 +4524,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 467,
+      "durationMs": 439,
       "error": ""
     },
     {
@@ -4548,7 +4558,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/cli/src/Generate.ts",
           "line": 36,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -4566,7 +4576,7 @@
           "rule": "OBF_EVAL",
           "file": "packages/cli/src/bin.ts",
           "line": 207,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -4575,15 +4585,15 @@
           "rule": "OBF_EVAL",
           "file": "packages/internals/src/get-generators/utils/getBinaryPathsByVersion.ts",
           "line": 84,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
-      "filesScanned": 3213,
-      "filesSkipped": 1458,
+      "filesScanned": 3237,
+      "filesSkipped": 1434,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3113,
+      "durationMs": 3183,
       "error": ""
     },
     {
@@ -4607,12 +4617,12 @@
       "rulesTriggered": [],
       "falsePositiveNotes": "",
       "findings": [],
-      "filesScanned": 383,
-      "filesSkipped": 158,
+      "filesScanned": 384,
+      "filesSkipped": 157,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2643,
+      "durationMs": 2624,
       "error": ""
     },
     {
@@ -4645,7 +4655,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "bin/prettier.cjs",
           "line": 16,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -4654,7 +4664,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "website/static/prettier-plugin-doc-explorer.mjs",
           "line": null,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -4663,15 +4673,15 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "scripts/build/transform/transforms/transform-string-raw.js",
           "line": 31,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         }
       ],
-      "filesScanned": 6090,
-      "filesSkipped": 3235,
+      "filesScanned": 6093,
+      "filesSkipped": 3232,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2874,
+      "durationMs": 2952,
       "error": ""
     },
     {
@@ -4704,7 +4714,7 @@
           "rule": "OBF_EVAL",
           "file": "lib/rules/no-eval.js",
           "line": 197,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
       "filesScanned": 1652,
@@ -4712,7 +4722,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3963,
+      "durationMs": 3991,
       "error": ""
     },
     {
@@ -4747,7 +4757,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "pnpm11/crypto/shasums-file/src/nodeReleaseKeys.ts",
           "line": 12,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -4768,12 +4778,12 @@
           "description": "Install hook (preinstall: node setup.js) runs local setup only: no download-and-execute, no writes outside the project, no credential or environment access, no obfuscation in pnpm11/pnpm/artifacts/exe/setup.js, pnpm11/pnpm/artifacts/exe/platform-pkg-name.js."
         }
       ],
-      "filesScanned": 2715,
-      "filesSkipped": 2354,
+      "filesScanned": 2812,
+      "filesSkipped": 2257,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3553,
+      "durationMs": 3610,
       "error": ""
     },
     {
@@ -4797,8 +4807,8 @@
       "rulesTriggered": [
         "OBFUSCATED_CODE",
         "OBF_EVAL",
-        "OBF_NEW_FUNCTION",
         "OBF_BASE64_HEAVY",
+        "OBF_NEW_FUNCTION",
         "NETWORK_COMMUNICATION",
         "CODE_INTEGRITY_ISSUE"
       ],
@@ -4820,7 +4830,16 @@
           "rule": "OBF_EVAL",
           "file": "cli/tsc/dts/lib.es5.d.ts",
           "line": 31,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
+        },
+        {
+          "severity": "medium",
+          "confidence": "low",
+          "type": "MALWARE_SIGNATURE",
+          "rule": "OBF_BASE64_HEAVY",
+          "file": "cli/tsc/dts/lib.webworker.d.ts",
+          "line": 2714,
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -4829,7 +4848,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "ext/ffi/00_ffi.js",
           "line": null,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -4838,7 +4857,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "ext/fs/30_fs.js",
           "line": 404,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -4847,7 +4866,7 @@
           "rule": "OBF_EVAL",
           "file": "ext/node/polyfills/01_require.js",
           "line": null,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -4856,7 +4875,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "ext/web/00_url.js",
           "line": 849,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -4865,7 +4884,7 @@
           "rule": "OBF_EVAL",
           "file": "ext/web/02_timers.js",
           "line": 6,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -4874,7 +4893,7 @@
           "rule": "OBF_EVAL",
           "file": "libs/core_testing/integration/error_eval_stack/error_eval_stack.ts",
           "line": 5,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -4883,7 +4902,7 @@
           "rule": "OBF_EVAL",
           "file": "libs/core_testing/integration/error_without_stack/error_without_stack.js",
           "line": 2,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -4940,12 +4959,12 @@
           "description": "Minified/obfuscated code detected in source repository"
         }
       ],
-      "filesScanned": 6019,
-      "filesSkipped": 8481,
+      "filesScanned": 6023,
+      "filesSkipped": 8477,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4361,
+      "durationMs": 4667,
       "error": ""
     },
     {
@@ -4964,7 +4983,7 @@
       "categoryDetected": true,
       "verdictPass": true,
       "actualVerdict": "low",
-      "actualScore": 0.165,
+      "actualScore": 0.195,
       "safeToClone": true,
       "rulesTriggered": [
         "OBF_BASE64_HEAVY",
@@ -4972,6 +4991,7 @@
         "OBF_EVAL",
         "OBF_NEW_FUNCTION",
         "BACKDOOR_HARDCODED_AUTH",
+        "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
         "NETWORK_COMMUNICATION",
         "CODE_INTEGRITY_ISSUE"
       ],
@@ -4984,7 +5004,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "scripts/machine.mjs",
           "line": 113,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5002,7 +5022,7 @@
           "rule": "OBF_EVAL",
           "file": "bench/snippets/buffer-create.mjs",
           "line": 17,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -5020,7 +5040,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "src/js/bun/ffi.ts",
           "line": 361,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -5038,7 +5058,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/js/node/net.ts",
           "line": 163,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5047,7 +5067,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/js/node/tls.ts",
           "line": 308,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5056,7 +5076,43 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "src/runtime/bake/hmr-module.ts",
           "line": 145,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
+        },
+        {
+          "severity": "low",
+          "confidence": "medium",
+          "type": "SUPPLY_CHAIN_RISK",
+          "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
+          "file": ".claude/commands/upgrade-webkit.md",
+          "line": null,
+          "description": "Agent instruction file tells the coding agent to run a local script (run, scripts/build.ts) that downloads and executes code, writes outside the project, reads credential stores or the whole environment"
+        },
+        {
+          "severity": "low",
+          "confidence": "medium",
+          "type": "SUPPLY_CHAIN_RISK",
+          "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
+          "file": "AGENTS.md",
+          "line": null,
+          "description": "Agent instruction file tells the coding agent to run a local script (build/debug/bun-debug, bd, test, run, bun, scripts/build.ts, scripts/rust-check-all.ts, scripts/find-build.ts, scripts/pr-comments.ts) that downloads and executes code, writes outside the project, reads credential stores or the whole environment"
+        },
+        {
+          "severity": "low",
+          "confidence": "medium",
+          "type": "SUPPLY_CHAIN_RISK",
+          "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
+          "file": "CLAUDE.md",
+          "line": null,
+          "description": "Agent instruction file tells the coding agent to run a local script (build/debug/bun-debug, bd, test, run, bun, scripts/build.ts, scripts/rust-check-all.ts, scripts/find-build.ts, scripts/pr-comments.ts) that downloads and executes code, writes outside the project, reads credential stores or the whole environment"
+        },
+        {
+          "severity": "low",
+          "confidence": "medium",
+          "type": "SUPPLY_CHAIN_RISK",
+          "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
+          "file": "scripts/build/CLAUDE.md",
+          "line": null,
+          "description": "Agent instruction file tells the coding agent to run a local script (scripts/build/run, scripts/build/fetch-cli.ts, scripts/build/scripts/build.ts, scripts/build/bd, scripts/build/install, scripts/build/check, scripts/build/cfg.bun, run, scripts/build/clean.ts) that downloads and executes code, writes outside the project"
         },
         {
           "severity": "medium",
@@ -5086,12 +5142,12 @@
           "description": "Minified/obfuscated code detected in source repository"
         }
       ],
-      "filesScanned": 3824,
-      "filesSkipped": 14305,
+      "filesScanned": 3843,
+      "filesSkipped": 14286,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4845,
+      "durationMs": 5737,
       "error": ""
     },
     {
@@ -5156,12 +5212,12 @@
           "description": "Hardcoded credentials detected: Password"
         }
       ],
-      "filesScanned": 206,
-      "filesSkipped": 875,
+      "filesScanned": 207,
+      "filesSkipped": 874,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1914,
+      "durationMs": 1754,
       "error": ""
     },
     {
@@ -5197,7 +5253,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "tools/patch.mjs",
           "line": 23,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -5215,7 +5271,7 @@
           "rule": "OBF_SETTIMEOUT_STRING",
           "file": "packages/puppeteer-core/src/api/locators/locators.ts",
           "line": null,
-          "description": "Passing a string to setTimeout/setInterval executes it as code (like eval). A common obfuscation technique: setTimeout(\"maliciousCode()\", 0)\n"
+          "description": "Passing a string to setTimeout/setInterval executes it as code (like eval). A common obfuscation technique: setTimeout(\"maliciousCode()\", 0)"
         },
         {
           "severity": "medium",
@@ -5224,7 +5280,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "packages/puppeteer-core/src/util/Function.ts",
           "line": 20,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -5241,7 +5297,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2826,
+      "durationMs": 2652,
       "error": ""
     },
     {
@@ -5286,7 +5342,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "src/harness/fourslashImpl.ts",
           "line": 791,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -5295,7 +5351,7 @@
           "rule": "OBF_EVAL",
           "file": "src/harness/fourslashInterfaceImpl.ts",
           "line": 331,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -5304,7 +5360,16 @@
           "rule": "OBF_EVAL",
           "file": "src/lib/es5.d.ts",
           "line": 15,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
+        },
+        {
+          "severity": "medium",
+          "confidence": "low",
+          "type": "MALWARE_SIGNATURE",
+          "rule": "OBF_BASE64_HEAVY",
+          "file": "src/lib/webworker.generated.d.ts",
+          "line": 2698,
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5313,7 +5378,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/helpers/monorepoSymlinkedSiblingPackages.ts",
           "line": 36,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5322,7 +5387,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/reuseProgramStructure.ts",
           "line": 930,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5331,7 +5396,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/services/languageService.ts",
           "line": 153,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5340,7 +5405,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tsbuild/declarationEmit.ts",
           "line": 41,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5349,7 +5414,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tsbuild/moduleResolution.ts",
           "line": 14,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5358,7 +5423,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tsbuildWatch/moduleResolution.ts",
           "line": 16,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5367,7 +5432,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tscWatch/moduleResolution.ts",
           "line": 23,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5376,7 +5441,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tscWatch/programUpdates.ts",
           "line": 35,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5385,7 +5450,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tscWatch/watchApi.ts",
           "line": 509,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5403,7 +5468,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tsserver/projectReferences.ts",
           "line": 1023,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5412,7 +5477,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/testRunner/unittests/tsserver/resolutionCache.ts",
           "line": 431,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         }
       ],
       "filesScanned": 1313,
@@ -5420,7 +5485,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6547,
+      "durationMs": 7470,
       "error": ""
     },
     {
@@ -5455,7 +5520,7 @@
           "rule": "OBF_CHARCODE_ARRAY",
           "file": "node_modules/debug/src/node.js",
           "line": null,
-          "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character.\n"
+          "description": "Array of 20+ numbers that look like char codes. Used as an alternative to fromCharCode to build malicious strings character by character."
         },
         {
           "severity": "medium",
@@ -5589,7 +5654,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3937,
+      "durationMs": 4020,
       "error": ""
     },
     {
@@ -5608,10 +5673,11 @@
       "categoryDetected": true,
       "verdictPass": true,
       "actualVerdict": "low",
-      "actualScore": 0.2175,
+      "actualScore": 0.2475,
       "safeToClone": true,
       "rulesTriggered": [
         "OBF_BASE64_HEAVY",
+        "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
         "SUSPICIOUS_FILE_ACCESS",
         "HARDCODED_SECRETS"
       ],
@@ -5624,7 +5690,16 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "Library/Homebrew/formula.rb",
           "line": 74,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
+        },
+        {
+          "severity": "low",
+          "confidence": "medium",
+          "type": "SUPPLY_CHAIN_RISK",
+          "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
+          "file": "AGENTS.md",
+          "line": null,
+          "description": "Agent instruction file tells the coding agent to run a local script (bin/brew, fish) that writes outside the project"
         },
         {
           "severity": "medium",
@@ -5654,12 +5729,12 @@
           "description": "Hardcoded credentials detected: Password"
         }
       ],
-      "filesScanned": 2188,
-      "filesSkipped": 982,
+      "filesScanned": 2189,
+      "filesSkipped": 981,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2942,
+      "durationMs": 2974,
       "error": ""
     },
     {
@@ -5698,7 +5773,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "Doc/_static/tachyon-example-flamegraph.html",
           "line": 9,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5707,7 +5782,7 @@
           "rule": "OBF_NEW_FUNCTION",
           "file": "Doc/_static/tachyon-example-flamegraph.html",
           "line": 9,
-          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools.\n"
+          "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         },
         {
           "severity": "medium",
@@ -5734,7 +5809,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "Lib/pickletools.py",
           "line": 236,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -5743,7 +5818,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "Lib/plistlib.py",
           "line": 121,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -5752,7 +5827,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "Lib/urllib/parse.py",
           "line": 89,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -5761,7 +5836,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "Lib/uuid.py",
           "line": 44,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -5770,7 +5845,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "Lib/zipimport.py",
           "line": 37,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -5779,7 +5854,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "Mac/BuildScript/build-installer.py",
           "line": 251,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5788,7 +5863,7 @@
           "rule": "OBF_HEX_STRINGS",
           "file": "Mac/Tools/plistlib_generate_testdata.py",
           "line": 74,
-          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode.\n"
+          "description": "10+ runs of differing hex escape sequences (\\xNN) in a single file. Hex encoding hides the actual string content from developers, often used to conceal URLs, commands, or shellcode."
         },
         {
           "severity": "medium",
@@ -5841,7 +5916,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6606,
+      "durationMs": 5738,
       "error": ""
     },
     {
@@ -5882,7 +5957,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3184,
+      "durationMs": 3170,
       "error": ""
     },
     {
@@ -5917,7 +5992,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "lib/ansible/modules/deb822_repository.py",
           "line": 202,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -5961,7 +6036,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3064,
+      "durationMs": 3582,
       "error": ""
     },
     {
@@ -5990,7 +6065,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2430,
+      "durationMs": 2329,
       "error": ""
     },
     {
@@ -6019,7 +6094,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1328,
+      "durationMs": 1253,
       "error": ""
     },
     {
@@ -6054,7 +6129,7 @@
           "rule": "OBF_BASE64_HEAVY",
           "file": "src/ci/docker/host-x86_64/dist-x86_64-netbsd/build-netbsd-toolchain.sh",
           "line": 45,
-          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis.\n"
+          "description": "6+ base64 strings of 50+ chars in a single file. Base64 is a legitimate encoding, but excessive use in source code is a red flag — it's the most common way to hide malicious payloads, C2 URLs, and commands from static analysis."
         },
         {
           "severity": "medium",
@@ -6063,7 +6138,7 @@
           "rule": "OBF_EVAL",
           "file": "src/tools/rustdoc-js/tester.js",
           "line": 470,
-          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads.\n"
+          "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         },
         {
           "severity": "medium",
@@ -6116,7 +6191,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2954,
+      "durationMs": 3370,
       "error": ""
     },
     {
@@ -6145,7 +6220,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4413,
+      "durationMs": 4786,
       "error": ""
     },
     {
@@ -6231,7 +6306,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 2,
       "error": ""
     },
     {
@@ -6274,7 +6349,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6413,7 +6488,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6456,7 +6531,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6595,7 +6670,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -6810,7 +6885,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6853,7 +6928,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6896,7 +6971,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6939,7 +7014,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -7068,7 +7143,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {

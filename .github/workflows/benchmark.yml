@@ -6,8 +6,9 @@ name: Benchmark
 # verdicts of HIGH (unsafe to clone) on evanw/esbuild and MEDIUM on
 # reduxjs/redux, and nothing noticed, because ci.yml runs only the unit tests
 # and the canonical snapshot it could have been compared against was a month
-# old. It needs a GitHub token, so it cannot run on pull requests from forks
-# and lives here rather than in ci.yml.
+# old. It runs offline from the git mirror and needs no GitHub token, but the
+# mirror is a few hundred MB, and a full run on both readers takes minutes, so
+# it runs nightly and on demand rather than on every pull request.
 #
 # Nightly matters beyond catching code regressions: detection rules ship from
 # flagrix-detection-rules on their own cadence and reach the scanner without a
@@ -44,9 +45,11 @@ jobs:
         id: fp
         run: echo "value=$(python3 benchmark/offline/mirror.py --fingerprint)" >> "$GITHUB_OUTPUT"
 
-      # The mirror holds every blob the scanner could select, so the corpus
-      # runs with no GitHub API at all. That is the point: a full API-backed
-      # run costs roughly a whole hourly quota, and the limit is per user
+      # The mirror holds every blob the scanner reads on either reader (a
+      # static superset, then a closure pass that asks the installed engine
+      # what else it reads), so the corpus runs with no GitHub API at all.
+      # That is the point: a full API-backed run costs roughly a whole hourly
+      # quota, and the limit is per user
       # rather than per token, so the nightly, a release and anyone running it
       # locally used to starve each other. The v0.6.1 release died that way.
       - name: Restore the offline mirror
@@ -54,15 +57,23 @@ jobs:
         with:
           path: benchmark/offline/git
           key: mirror-${{ hashFiles('benchmark/corpus.lock.json') }}-${{ steps.fp.outputs.value }}
+          # The fingerprint covers the static selection, the scanner-core
+          # version and the rules version, so a new engine or rules release
+          # rebuilds the mirror and re-runs the closure. No restore-keys on
+          # purpose: a mirror carried over from an older key holds blobs an
+          # older closure fetched, and the release gate should not depend on
+          # which caches happened to exist.
 
       # A no-op when the cache hit; fetches over git, never the API, when not.
+      # Runs the engine for the closure, so it needs `npm ci` first.
       - name: Build the offline mirror
         run: python3 benchmark/offline/mirror.py
 
       # The reader the CLI ships: one archive per commit (70,253 files against
-      # 9,581 read file by file). Blocking — a red gate here is a false
-      # positive or a miss users get by default, and it can arrive with a
-      # detection-rules release rather than a commit to this repo.
+      # 9,581 read file by file). Blocking — a red gate or a sample outside
+      # its expected verdict (unless reference-review.json accepts it) is a
+      # false positive or a miss users get by default, and it can arrive with
+      # a detection-rules release rather than a commit to this repo.
       - name: Full corpus (offline)
         run: |
           if [ -n "${{ inputs.corpus }}" ]; then
