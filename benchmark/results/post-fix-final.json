@@ -1,8 +1,8 @@
 {
   "metadata": {
     "benchmarkVersion": "0.1.0",
-    "runAt": "2026-12-21T19:09:43.328Z",
-    "corpusPath": "/Users/tomas.tilnak/.t3/worktrees/flagrix-cli/benchmark-block-misses--5b2d09929341c4dd/benchmark/corpus.lock.json",
+    "runAt": "2026-12-21T19:33:31.381Z",
+    "corpusPath": "benchmark/corpus.lock.json",
     "cliVersion": "0.14.1",
     "engineVersion": "0.16.1",
     "engineCommitSha": null,
@@ -88,7 +88,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 26,
+      "durationMs": 25,
       "error": ""
     },
     {
@@ -131,7 +131,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 8,
+      "durationMs": 6,
       "error": ""
     },
     {
@@ -174,7 +174,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 2,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -260,7 +260,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -313,7 +313,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -588,7 +588,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 4,
+      "durationMs": 3,
       "error": ""
     },
     {
@@ -716,7 +716,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 3,
+      "durationMs": 2,
       "error": ""
     },
     {
@@ -1057,7 +1057,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -1282,7 +1282,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -1364,7 +1364,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -1446,7 +1446,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -1818,7 +1818,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1802,
+      "durationMs": 1857,
       "error": ""
     },
     {
@@ -1847,7 +1847,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2467,
+      "durationMs": 2714,
       "error": ""
     },
     {
@@ -1876,7 +1876,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 978,
+      "durationMs": 993,
       "error": ""
     },
     {
@@ -1917,7 +1917,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2364,
+      "durationMs": 2574,
       "error": ""
     },
     {
@@ -2014,7 +2014,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1419,
+      "durationMs": 1891,
       "error": ""
     },
     {
@@ -2043,7 +2043,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 275,
+      "durationMs": 389,
       "error": ""
     },
     {
@@ -2084,7 +2084,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1198,
+      "durationMs": 1498,
       "error": ""
     },
     {
@@ -2113,7 +2113,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 385,
+      "durationMs": 625,
       "error": ""
     },
     {
@@ -2154,7 +2154,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 5112,
+      "durationMs": 5556,
       "error": ""
     },
     {
@@ -2231,7 +2231,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2879,
+      "durationMs": 2989,
       "error": ""
     },
     {
@@ -2260,7 +2260,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3135,
+      "durationMs": 3219,
       "error": ""
     },
     {
@@ -2305,12 +2305,12 @@
           "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         }
       ],
-      "filesScanned": 1976,
-      "filesSkipped": 737,
+      "filesScanned": 1980,
+      "filesSkipped": 733,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2832,
+      "durationMs": 3104,
       "error": ""
     },
     {
@@ -3178,7 +3178,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 7233,
+      "durationMs": 8072,
       "error": ""
     },
     {
@@ -3219,7 +3219,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3166,
+      "durationMs": 2771,
       "error": ""
     },
     {
@@ -3336,7 +3336,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 8042,
+      "durationMs": 7873,
       "error": ""
     },
     {
@@ -3480,7 +3480,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4843,
+      "durationMs": 4715,
       "error": ""
     },
     {
@@ -3553,12 +3553,12 @@
           "description": "eval() executes arbitrary dynamic code. While there are legitimate uses, eval() is the #1 technique for executing hidden malicious payloads."
         }
       ],
-      "filesScanned": 3954,
-      "filesSkipped": 3226,
+      "filesScanned": 3958,
+      "filesSkipped": 3222,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4766,
+      "durationMs": 4721,
       "error": ""
     },
     {
@@ -3614,12 +3614,12 @@
           "description": "Agent instruction file tells the coding agent to run a local script (script/node-spec-runner.js, script/lint.js, script/run-clang-format.py, script/spec-runner.js, script/lint-roller-chromium-changes.mjs, spec/ts-smoke/runner.js, script/create-api-json.mjs) that writes outside the project"
         }
       ],
-      "filesScanned": 1195,
-      "filesSkipped": 1854,
+      "filesScanned": 1196,
+      "filesSkipped": 1853,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2820,
+      "durationMs": 2781,
       "error": ""
     },
     {
@@ -3688,7 +3688,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2858,
+      "durationMs": 2700,
       "error": ""
     },
     {
@@ -3905,7 +3905,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 6877,
+      "durationMs": 6859,
       "error": ""
     },
     {
@@ -3934,7 +3934,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 859,
+      "durationMs": 836,
       "error": ""
     },
     {
@@ -3963,7 +3963,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2504,
+      "durationMs": 2361,
       "error": ""
     },
     {
@@ -3992,7 +3992,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2893,
+      "durationMs": 2650,
       "error": ""
     },
     {
@@ -4033,7 +4033,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 781,
+      "durationMs": 771,
       "error": ""
     },
     {
@@ -4062,7 +4062,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2988,
+      "durationMs": 2666,
       "error": ""
     },
     {
@@ -4103,7 +4103,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2422,
+      "durationMs": 2372,
       "error": ""
     },
     {
@@ -4132,7 +4132,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1133,
+      "durationMs": 1102,
       "error": ""
     },
     {
@@ -4437,7 +4437,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2600,
+      "durationMs": 2539,
       "error": ""
     },
     {
@@ -4466,7 +4466,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3286,
+      "durationMs": 3096,
       "error": ""
     },
     {
@@ -4495,7 +4495,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3047,
+      "durationMs": 3595,
       "error": ""
     },
     {
@@ -4524,7 +4524,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 476,
+      "durationMs": 439,
       "error": ""
     },
     {
@@ -4593,7 +4593,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3338,
+      "durationMs": 3183,
       "error": ""
     },
     {
@@ -4622,7 +4622,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2708,
+      "durationMs": 2624,
       "error": ""
     },
     {
@@ -4676,12 +4676,12 @@
           "description": "new Function() creates and executes dynamic code similar to eval(). Used to hide malicious logic that bypasses some static analysis tools."
         }
       ],
-      "filesScanned": 6090,
-      "filesSkipped": 3235,
+      "filesScanned": 6093,
+      "filesSkipped": 3232,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3106,
+      "durationMs": 2952,
       "error": ""
     },
     {
@@ -4722,7 +4722,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4330,
+      "durationMs": 3991,
       "error": ""
     },
     {
@@ -4783,7 +4783,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3743,
+      "durationMs": 3610,
       "error": ""
     },
     {
@@ -4959,12 +4959,12 @@
           "description": "Minified/obfuscated code detected in source repository"
         }
       ],
-      "filesScanned": 6021,
-      "filesSkipped": 8479,
+      "filesScanned": 6023,
+      "filesSkipped": 8477,
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4664,
+      "durationMs": 4667,
       "error": ""
     },
     {
@@ -5092,6 +5092,15 @@
           "confidence": "medium",
           "type": "SUPPLY_CHAIN_RISK",
           "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
+          "file": "AGENTS.md",
+          "line": null,
+          "description": "Agent instruction file tells the coding agent to run a local script (build/debug/bun-debug, bd, test, run, bun, scripts/build.ts, scripts/rust-check-all.ts, scripts/find-build.ts, scripts/pr-comments.ts) that downloads and executes code, writes outside the project, reads credential stores or the whole environment"
+        },
+        {
+          "severity": "low",
+          "confidence": "medium",
+          "type": "SUPPLY_CHAIN_RISK",
+          "rule": "AGENT_INSTRUCTION_SCRIPT_CAPABILITY",
           "file": "CLAUDE.md",
           "line": null,
           "description": "Agent instruction file tells the coding agent to run a local script (build/debug/bun-debug, bd, test, run, bun, scripts/build.ts, scripts/rust-check-all.ts, scripts/find-build.ts, scripts/pr-comments.ts) that downloads and executes code, writes outside the project, reads credential stores or the whole environment"
@@ -5138,7 +5147,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 5792,
+      "durationMs": 5737,
       "error": ""
     },
     {
@@ -5208,7 +5217,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1803,
+      "durationMs": 1754,
       "error": ""
     },
     {
@@ -5288,7 +5297,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2684,
+      "durationMs": 2652,
       "error": ""
     },
     {
@@ -5476,7 +5485,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 7520,
+      "durationMs": 7470,
       "error": ""
     },
     {
@@ -5645,7 +5654,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4093,
+      "durationMs": 4020,
       "error": ""
     },
     {
@@ -5725,7 +5734,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3208,
+      "durationMs": 2974,
       "error": ""
     },
     {
@@ -5907,7 +5916,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4914,
+      "durationMs": 5738,
       "error": ""
     },
     {
@@ -5948,7 +5957,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3275,
+      "durationMs": 3170,
       "error": ""
     },
     {
@@ -6027,7 +6036,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3130,
+      "durationMs": 3582,
       "error": ""
     },
     {
@@ -6056,7 +6065,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 2445,
+      "durationMs": 2329,
       "error": ""
     },
     {
@@ -6085,7 +6094,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 1318,
+      "durationMs": 1253,
       "error": ""
     },
     {
@@ -6182,7 +6191,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 3359,
+      "durationMs": 3370,
       "error": ""
     },
     {
@@ -6211,7 +6220,7 @@
       "treeTruncated": false,
       "readMode": "tarball",
       "readFallbackReason": "",
-      "durationMs": 4662,
+      "durationMs": 4786,
       "error": ""
     },
     {
@@ -6340,7 +6349,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6383,7 +6392,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6479,7 +6488,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6522,7 +6531,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6618,7 +6627,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {
@@ -6876,7 +6885,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6919,7 +6928,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -6962,7 +6971,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -7005,7 +7014,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 0,
+      "durationMs": 1,
       "error": ""
     },
     {
@@ -7177,7 +7186,7 @@
       "treeTruncated": false,
       "readMode": "per-file",
       "readFallbackReason": "",
-      "durationMs": 1,
+      "durationMs": 0,
       "error": ""
     },
     {

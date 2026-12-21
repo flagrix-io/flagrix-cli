@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { dirname, join } from "node:path"
+import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { scanGitHubRepo } from "@flagrix/scanner-core"
@@ -691,7 +691,8 @@ async function main() {
   const metadata = {
     benchmarkVersion: corpus.benchmarkVersion,
     runAt: new Date().toISOString(),
-    corpusPath,
+    // Relative to the project, so a committed snapshot carries no machine path.
+    corpusPath: relative(projectDir, corpusPath),
     cliVersion: cliPackage.version,
     engineVersion: corePackage.version,
     // npm strips gitHead from some publishes; null means "as published on the
