@@ -6,8 +6,9 @@ name: Benchmark
 # verdicts of HIGH (unsafe to clone) on evanw/esbuild and MEDIUM on
 # reduxjs/redux, and nothing noticed, because ci.yml runs only the unit tests
 # and the canonical snapshot it could have been compared against was a month
-# old. It needs a GitHub token, so it cannot run on pull requests from forks
-# and lives here rather than in ci.yml.
+# old. It runs offline from the git mirror and needs no GitHub token, but the
+# mirror is a few hundred MB, and a full run on both readers takes minutes, so
+# it runs nightly and on demand rather than on every pull request.
 #
 # Nightly matters beyond catching code regressions: detection rules ship from
 # flagrix-detection-rules on their own cadence and reach the scanner without a
