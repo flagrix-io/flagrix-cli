@@ -46,13 +46,51 @@ node --import ./benchmark/offline/gitmock.mjs benchmark/run.mjs --no-tarball
 ```
 
 Without `--enforce-gates` the runner reports and exits 0, red gates included,
-which is what makes it usable interactively. CI passes the flag. It also fails
+which is what makes it usable interactively; samples that missed their
+expected verdict are listed as warnings. CI passes the flag. It also fails
 a run that did not finish: a run that dies partway — usually an exhausted
 GitHub quota, which the runner breaks out of rather than throwing — leaves the
 samples it never reached out of the metrics, so its gates are computed from a
 partial read and can come back green having proved nothing. On a full run an
 unevaluated (`null`) gate is a failure too; on a `--corpus` or `--sample` run
 it is expected, so only `false` fails there.
+
+### Per-sample misses block a release
+
+Under `--enforce-gates`, every completed sample that lands outside its expected
+verdict fails the run, on whichever reader the run used, unless
+`reference-review.json` records it under `acceptedMisses`:
+
+```json
+"acceptedMisses": {
+  "noisy-electron": [
+    {
+      "readers": ["tarball"],
+      "verdict": "medium",
+      "ref": "8215b5aa536ec6ae121003bc618bdd825bdbbb0f",
+      "reason": "Reviewed: ..."
+    }
+  ]
+}
+```
+
+An entry covers only the readers it lists, only at the `ref` it was reviewed
+at (a pin bump re-opens it, as for accepted findings), and only up to the
+verdict it names: accepted at medium, a clean repository that goes to high
+still fails, and for a malicious sample expected at high, accepted at medium,
+low still fails. An entry missing a field fails the run on its own. One whose
+sample is back inside its verdict is reported so it can be removed. A sample
+that meets its verdict but misses an expected detection category is reported
+only; the category gates are the contract for those.
+
+Misses were a warning until 2026-12. Commit 94391cb made them one so the
+release that fixed esbuild could ship while two Docusaurus false alarms were
+still open. On CLI v0.14.0 that let engine 0.16.0 publish noisy-oven-sh-bun,
+noisy-electron and noisy-vscode at medium on the snapshot reader: the release
+log said "3 completed sample(s) missed their expected verdict", then "all
+gates passed". Three medium verdicts move no aggregate threshold, so only a
+per-sample check sees them. `tests/benchmark-gates.test.ts` replays that run
+and fails it.
 
 The token should be a fine-grained, read-only GitHub PAT. Do not pass it via
 `--token`, because command-line arguments can appear in process listings. If
@@ -242,6 +280,9 @@ Launch-gate defaults:
 - at least 90% independently labeled malicious samples detected
 - zero Critical findings in reference-clean samples
 - no more than 5% reference-clean samples with a High verdict
+- every completed sample inside its expected verdict, unless
+  `reference-review.json` accepts the miss for that reader (see
+  [Per-sample misses block a release](#per-sample-misses-block-a-release))
 
 ### Which reader the samples are read with
 

@@ -94,13 +94,18 @@ jobs:
         run: python3 benchmark/offline/mirror.py
 
       # The reader the CLI ships: one archive per commit, which gitmock builds
-      # from the mirror's blobs.
+      # from the mirror's blobs. `--enforce-gates` fails on a red gate, on an
+      # unfinished run, and on any completed sample outside its expected
+      # verdict that benchmark/reference-review.json does not accept for this
+      # reader. v0.14.0 published three clean repos at medium when that last
+      # one was only a warning.
       - name: Benchmark gate (full corpus, offline)
         run: node --import ./benchmark/offline/gitmock.mjs benchmark/run.mjs --enforce-gates
 
-      # `--no-tarball` still reads file by file, so it is gated too for as long
-      # as the CLI supports it. Runs after a red snapshot gate as well, so the
-      # uploaded run shows both readers; publish still needs both green.
+      # `--no-tarball` still reads file by file, so it is gated too, misses
+      # included, for as long as the CLI supports it. Runs after a red
+      # snapshot gate as well, so the uploaded run shows both readers;
+      # publish still needs both green.
       - name: Benchmark gate, per-file reader (full corpus, offline)
         if: ${{ !cancelled() }}
         run: node --import ./benchmark/offline/gitmock.mjs benchmark/run.mjs --no-tarball --enforce-gates

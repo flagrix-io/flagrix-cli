@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 import { scanGitHubRepo } from "@flagrix/scanner-core"
 
 import { expandCorpus } from "./samples.mjs"
-import { gateReport } from "./gates.mjs"
+import { gateReport, missWarnings } from "./gates.mjs"
 import { acceptedFinding, findingRule } from "./accepted.mjs"
 import { normalizeSignatures } from "./signatures.mjs"
 
@@ -635,8 +635,9 @@ function toCsv(results, metadata) {
 }
 
 // Loaded once in main(); empty when the file is missing or malformed, which
-// makes every finding count.
+// makes every finding and every missed verdict count.
 let acceptedReviews = {}
+let acceptedMisses = {}
 
 /** `latest-tarball` or `latest-per-file`: results are kept apart per reader. */
 function latestName(metadata) {
@@ -680,8 +681,10 @@ async function main() {
   try {
     const review = await readJson(join(benchmarkDir, "reference-review.json"))
     acceptedReviews = review.accepted ?? {}
+    acceptedMisses = review.acceptedMisses ?? {}
   } catch {
     acceptedReviews = {}
+    acceptedMisses = {}
   }
 
   const signatures = normalizeSignatures(rawSignatures)
@@ -770,13 +773,16 @@ async function main() {
     // corpora it left out, so an unevaluated gate only counts against a run
     // that was asked to cover everything.
     const scoped = Boolean(options.corpus || options.sample || options.limit)
-    enforceGates(report.metrics, { requireEveryGate: !scoped })
+    enforceGates(report, { requireEveryGate: !scoped })
+  } else {
+    // Interactive use: report misses, fail nothing.
+    for (const warning of missWarnings(report)) console.error(`benchmark: warning: ${warning}`)
   }
 }
 
 /** Report the gate verdict and fail the process when it is negative. */
-function enforceGates(metrics, { requireEveryGate }) {
-  const { problems, warnings } = gateReport(metrics, { requireEveryGate })
+function enforceGates(report, { requireEveryGate }) {
+  const { problems, warnings } = gateReport(report, { requireEveryGate, acceptedMisses })
   for (const warning of warnings) console.error(`benchmark: warning: ${warning}`)
   if (problems.length === 0) {
     console.error("benchmark: all gates passed")

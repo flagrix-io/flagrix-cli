@@ -5,21 +5,128 @@
  * be tested against recorded reports — including the one where scanner-core
  * 0.7.0 called evanw/esbuild high-risk and unsafe to clone.
  *
- * The contract is the six `gates`, which are the thresholds this benchmark
- * declares, plus the run having actually finished. Individual samples missing
- * their expected verdict is a finer-grained signal than that contract: it is
- * reported, loudly, but it does not fail the build. Treating it as a failure
- * would mean CI blocking on every accepted false alarm, and the corpus already
- * has a process for those (manual review recorded in reference-review.json).
+ * The contract is the six `gates`, the run having actually finished, and every
+ * completed sample landing inside its expected verdict. A sample that misses
+ * its verdict fails the run unless reference-review.json accepts that miss
+ * (see `acceptedMiss`).
+ *
+ * Misses used to be a warning only. Commit 94391cb made them one because
+ * failing would have blocked the release that fixed esbuild while two
+ * Docusaurus false alarms were still open. The cost showed on CLI v0.14.0:
+ * engine 0.16.0 took noisy-oven-sh-bun, noisy-electron and noisy-vscode from
+ * low to medium on the snapshot reader, the release run logged "3 completed
+ * sample(s) missed their expected verdict", then "all gates passed", and
+ * published. An aggregate gate cannot see that: three medium verdicts move no
+ * threshold. Recording an accepted miss is what the warning used to ask for;
+ * now it is what lets a known miss through, and nothing else does.
  */
+
+const VERDICT_RANK = { low: 0, medium: 1, high: 2 }
+export const READERS = ["tarball", "per-file"]
+
+/**
+ * A completed sample whose verdict fell outside its expected min/max.
+ * Rows from reports older than `verdictPass` fall back to `testPassed`.
+ */
+function missedVerdict(row) {
+  if (row.status !== "completed") return false
+  if (typeof row.verdictPass === "boolean") return !row.verdictPass
+  return row.testPassed === false
+}
+
+/** The direction a verdict can be worse in, from what the sample expects. */
+function noWorseThan(row, verdict) {
+  const actual = VERDICT_RANK[row.actualVerdict]
+  const limit = VERDICT_RANK[verdict]
+  if (actual === undefined || limit === undefined) return false
+  // A malicious sample is expected at or above a verdict: lower is worse.
+  if (row.minimumExpectedVerdict) return actual >= limit
+  // A clean sample is expected at or below one: higher is worse.
+  return actual <= limit
+}
+
+/**
+ * Entries in reference-review.json `acceptedMisses` that cannot be applied:
+ * each names the reader(s), the verdict it accepts, the ref it was reviewed
+ * at and a reason. One missing any of them matches nothing, so the miss it
+ * was written for still fails — but say why, or the fix looks unexplained.
+ */
+export function invalidAcceptedMisses(acceptedMisses) {
+  const problems = []
+  if (acceptedMisses === undefined) return problems
+  if (acceptedMisses === null || typeof acceptedMisses !== "object" || Array.isArray(acceptedMisses)) {
+    return ["reference-review.json acceptedMisses must be an object keyed by sample id"]
+  }
+  for (const [sampleId, entries] of Object.entries(acceptedMisses)) {
+    if (!Array.isArray(entries)) {
+      problems.push(`reference-review.json acceptedMisses.${sampleId} must be a list`)
+      continue
+    }
+    entries.forEach((entry, index) => {
+      const where = `reference-review.json acceptedMisses.${sampleId}[${index}]`
+      const missing = []
+      if (
+        !Array.isArray(entry?.readers) ||
+        entry.readers.length === 0 ||
+        !entry.readers.every((reader) => READERS.includes(reader))
+      ) {
+        missing.push(`readers (a non-empty list of ${READERS.join(" / ")})`)
+      }
+      if (!(entry?.verdict in VERDICT_RANK)) missing.push("verdict (low / medium / high)")
+      if (typeof entry?.ref !== "string" || entry.ref === "") missing.push("ref")
+      if (typeof entry?.reason !== "string" || entry.reason.trim() === "") missing.push("reason")
+      if (missing.length) problems.push(`${where} is missing ${missing.join(", ")}`)
+    })
+  }
+  return problems
+}
+
+/**
+ * The reference-review.json entry that accepts this row's miss on this
+ * reader, or null.
+ *
+ * It has to name the sample, the reader the run used, and the ref the row was
+ * read at, and the row's verdict must be no worse than the one it accepts: an
+ * entry accepting medium on a clean repository does not cover high. A pin
+ * bump re-opens the question, as it does for accepted findings.
+ */
+export function acceptedMiss(acceptedMisses, row, reader) {
+  const entries = acceptedMisses?.[row.sampleId]
+  if (!Array.isArray(entries) || invalidAcceptedMisses({ [row.sampleId]: entries }).length) {
+    return null
+  }
+  return (
+    entries.find(
+      (entry) =>
+        entry.readers.includes(reader) &&
+        entry.ref === row.immutableRef &&
+        noWorseThan(row, entry.verdict)
+    ) ?? null
+  )
+}
+
+function expectation(row) {
+  if (row.minimumExpectedVerdict) return `at least ${row.minimumExpectedVerdict}`
+  if (row.maximumExpectedVerdict) return `at most ${row.maximumExpectedVerdict}`
+  return "no verdict"
+}
+
+function describeMiss(row) {
+  const score = typeof row.actualScore === "number" ? `, score ${+row.actualScore.toFixed(3)}` : ""
+  return `${row.sampleId} → ${row.actualVerdict}${score}, expected ${expectation(row)}`
+}
 
 /**
  * `{ problems, warnings }` — a non-empty `problems` means the run failed.
  *
- * `requireEveryGate` is false for a `--corpus` / `--sample` / `--limit` run,
- * which cannot evaluate the gates belonging to the corpora it left out.
+ * `report` is a run's `{ metrics, results }`; the reader comes from
+ * `metrics.requestedReadMode`. `requireEveryGate` is false for a `--corpus` /
+ * `--sample` / `--limit` run, which cannot evaluate the gates belonging to
+ * the corpora it left out. `acceptedMisses` is reference-review.json's
+ * `acceptedMisses`.
  */
-export function gateReport(metrics, { requireEveryGate } = { requireEveryGate: true }) {
+export function gateReport(report, { requireEveryGate = true, acceptedMisses = {} } = {}) {
+  const { metrics, results } = report
   const problems = []
   const warnings = []
 
@@ -58,13 +165,86 @@ export function gateReport(metrics, { requireEveryGate } = { requireEveryGate: t
     }
   }
 
-  if (metrics.samplesPassed < metrics.samplesCompleted) {
-    const missed = metrics.samplesCompleted - metrics.samplesPassed
-    warnings.push(
-      `${missed} completed sample(s) missed their expected verdict` +
-        " — review them, and record any accepted false alarm in reference-review.json"
+  problems.push(...invalidAcceptedMisses(acceptedMisses))
+
+  // Per-sample verdicts. Without the rows there is nothing to hold an
+  // acceptance against, so a report that has misses and no rows fails.
+  if (!Array.isArray(results)) {
+    if (metrics.samplesPassed < metrics.samplesCompleted) {
+      problems.push(
+        `${metrics.samplesCompleted - metrics.samplesPassed} completed sample(s) missed` +
+          " and the report has no per-sample results to check them against reference-review.json"
+      )
+    }
+    return { problems, warnings }
+  }
+
+  const reader = metrics.requestedReadMode
+  const missed = new Set()
+  for (const row of results) {
+    if (!missedVerdict(row)) continue
+    missed.add(row.sampleId)
+    const entry = acceptedMiss(acceptedMisses, row, reader)
+    if (entry) {
+      warnings.push(`accepted miss on the ${reader} reader: ${describeMiss(row)} — ${entry.reason}`)
+      continue
+    }
+    // Say when an entry exists but stops short, so "worse than accepted"
+    // does not read as "never reviewed".
+    const near = (acceptedMisses?.[row.sampleId] ?? []).find(
+      (e) => Array.isArray(e?.readers) && e.readers.includes(reader) && e.ref === row.immutableRef
+    )
+    problems.push(
+      `sample missed its expected verdict on the ${reader} reader: ${describeMiss(row)}` +
+        (near
+          ? ` (reference-review.json accepts no ${row.minimumExpectedVerdict ? "lower" : "higher"} than ${near.verdict})`
+          : "")
     )
   }
 
+  // A sample can also pass its verdict and miss an expected detection
+  // category. The category gates (criticalFixtures100Percent and the 90%
+  // ones) are the contract for those, so this only reports.
+  const categoryOnly = results.filter(
+    (row) => row.status === "completed" && !missedVerdict(row) && row.categoryDetected === false
+  )
+  if (categoryOnly.length) {
+    warnings.push(
+      `${categoryOnly.length} completed sample(s) missed an expected detection category: ` +
+        categoryOnly.map((row) => row.sampleId).join(", ")
+    )
+  }
+
+  // An acceptance for this reader that no longer matches a miss: the sample
+  // is back inside its verdict, or its ref moved. Either way it should go.
+  const completed = new Map(
+    results.filter((row) => row.status === "completed").map((row) => [row.sampleId, row])
+  )
+  for (const [sampleId, entries] of Object.entries(acceptedMisses ?? {})) {
+    const row = completed.get(sampleId)
+    if (!row || missed.has(sampleId) || !Array.isArray(entries)) continue
+    if (entries.some((e) => Array.isArray(e?.readers) && e.readers.includes(reader))) {
+      warnings.push(
+        `${sampleId} is accepted as a miss on the ${reader} reader but met its expected verdict` +
+          ` (${row.actualVerdict}) — remove the entry from reference-review.json`
+      )
+    }
+  }
+
   return { problems, warnings }
+}
+
+/**
+ * Today's report-only summary, for a run without `--enforce-gates`: one line
+ * counting the samples that missed, then one per miss. Nothing here fails.
+ */
+export function missWarnings(report) {
+  const { metrics, results = [] } = report
+  if (!(metrics.samplesPassed < metrics.samplesCompleted)) return []
+  const missed = metrics.samplesCompleted - metrics.samplesPassed
+  return [
+    `${missed} completed sample(s) missed their expected verdict` +
+      " — review them, and record any accepted false alarm in reference-review.json",
+    ...results.filter(missedVerdict).map((row) => `  ${describeMiss(row)}`),
+  ]
 }
