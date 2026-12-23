@@ -33,8 +33,10 @@ help, so send it to a person. `safeToClone` is kept for older consumers and is
 `false` on an incomplete scan, but `verdict` is the field to use. The
 `scan_github_repo` MCP tool returns the same JSON as its second content block.
 
-`scan-user` is unaffected: a profile scan either fetches everything it needs or
-fails with exit 1, so it never returns a partial result.
+`scan-user` never exits 4: it fails with exit 1 if it can't read the account or
+its repositories. If only GitHub's events feed is unavailable, the scan
+completes with `activity.status` set to `"unknown"` and leaves activity out of
+the score.
 
 ## Claude Code plugin
 
