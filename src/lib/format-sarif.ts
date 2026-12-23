@@ -331,7 +331,7 @@ export function renderSarifReport(
       verdict: coverage.unreliableClear ? "incomplete" : result.riskLevel,
       riskLevel: result.riskLevel,
       riskScore: result.riskScore,
-      securityScore: securityScore(result.riskScore),
+      ...(!coverage.unreliableClear && { securityScore: securityScore(result.riskScore) }),
       ...(options.rulesVersion ? { rulesVersion: options.rulesVersion } : {}),
       coverage,
       ...(floor ? { executedConfigFloor: floor } : {}),

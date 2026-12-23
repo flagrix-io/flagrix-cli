@@ -277,3 +277,11 @@ describe("clone gate hook", () => {
     expect(res.stderr).toContain("node not found on PATH — clone gate inactive")
   })
 })
+
+it.each(["scan-budget", "tree-truncated", "no-files"])("blocks %s without advising an identical scan", reason => {
+  const report = JSON.stringify({ verdict: "incomplete", coverage: { complete: false, reason } })
+  const r = runHook("git clone https://github.com/acme/tool", 4, report)
+  expect(r.code).toBe(2)
+  expect(r.stderr).toContain("manually")
+  expect(r.stderr).not.toMatch(/Run:|GITHUB_TOKEN/)
+})

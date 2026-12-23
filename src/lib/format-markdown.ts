@@ -6,6 +6,7 @@ import type { GitHubFinding } from "@flagrix/scanner-core"
 
 import {
   coverageOf,
+  coverageHeadline,
   describeCoverage,
   describeReadFallback,
   isFileTreeScanResult,
@@ -99,7 +100,7 @@ export function renderMarkdownReport(
       : new Date(result.scannedAt).toISOString()
 
   const verdictLine = coverage.unreliableClear
-    ? "**SCAN INCOMPLETE — No verdict**"
+    ? `**${coverageHeadline(coverage) || "SCAN INCOMPLETE — No verdict"}**`
     : `**${result.riskLevel.toUpperCase()} RISK — ${verdictActionText(result)}**`
 
   const scoreLine = coverage.unreliableClear
@@ -137,7 +138,7 @@ export function renderMarkdownReport(
   if (installTime) notes.push(INSTALL_TIME_NOTE)
   const fallback = describeReadFallback(coverage)
   if (fallback) notes.push(fallback)
-  if (!coverage.complete) notes.push(describeCoverage(coverage, result.findings.length))
+  if (!coverage.complete) notes.push(describeCoverage(coverage, result.findings.length, !coverage.unreliableClear))
   if (extraNote) notes.push(extraNote)
 
   if (notes.length > 0) {
@@ -153,7 +154,9 @@ export function renderMarkdownReport(
 
   if (result.findings.length === 0) {
     lines.push(
-      coverage.unreliableClear
+      !coverage.filesRead
+        ? "No file contents were checked."
+        : coverage.unreliableClear && !coverageHeadline(coverage)
         ? "No indicators were flagged in the subset of files read, but the scan did not complete."
         : "No known indicators flagged in the scanned files."
     )

@@ -2018,6 +2018,7 @@ interface ParsedTarPass {
   rawDirs: string[]
   rawGitDirs: string[]
   cachedBodies: Map<string, Uint8Array>
+  overBudget: Set<string>
   cacheComplete: boolean
   extraFindings: GitHubFinding[]
   bombTriggered: boolean
@@ -2035,6 +2036,7 @@ function streamTarGzPass(
     const rawGitDirs: string[] = []
     const cachedBodies = new Map<string, Uint8Array>()
     const extraFindings: GitHubFinding[] = []
+    const overBudget = new Set<string>()
     let cacheComplete = true
     let bombTriggered = false
     let retainedBytes = 0
@@ -2075,7 +2077,7 @@ function streamTarGzPass(
       settled = true
       fileStream.destroy()
       gunzip.destroy()
-      resolvePromise({ rawEntries, rawLinks, rawDirs, rawGitDirs, cachedBodies, cacheComplete, extraFindings, bombTriggered })
+      resolvePromise({ rawEntries, rawLinks, rawDirs, rawGitDirs, cachedBodies, overBudget, cacheComplete, extraFindings, bombTriggered })
     }
 
     const abortUnsafe = (pattern: string, msg: string) => {
@@ -2338,6 +2340,7 @@ function streamTarGzPass(
           (!isSkippedGitPath(cleanPath) || (isMacMetaCandidate && size <= MAX_MAC_METADATA_BODY_BYTES)) &&
           (wantedRawPaths === null || wantedRawPaths.has(cleanPath))
 
+        overBudget.delete(cleanPath)
         if (shouldKeep && retainedBytes - prevCachedSize + size <= MAX_ARCHIVE_RETAINED_BYTES) {
           retainedBytes += size
           active = {
@@ -2347,7 +2350,10 @@ function streamTarGzPass(
             metaKind: null,
           }
         } else {
-          if (shouldKeep) cacheComplete = false
+          if (shouldKeep) {
+            cacheComplete = false
+            overBudget.add(cleanPath)
+          }
           // A later entry with the same path replaces the earlier one on
           // extraction, so an earlier cached body must not stand in for it.
           if (cachedBodies.has(cleanPath)) {
@@ -2600,6 +2606,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
 
   // Re-reading the stream per file would let a tar burn CPU, so at most one
   // extra pass caches the small entries that late closure targets still need.
+  let lateOverBudget = new Set<string>()
   let lateSweepDone = false
   let lateSweepPromise: Promise<void> | null = null
 
@@ -2615,6 +2622,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
         }
         if (missingRaw.size > 0) {
           const passLate = await streamTarGzPass(resolvedPath, missingRaw, false)
+          lateOverBudget = passLate.overBudget
           for (const [relPath, rawPath] of rawPathByRel) {
             if (!bodiesByRel.has(relPath)) {
               const body = passLate.cachedBodies.get(rawPath)
@@ -2637,6 +2645,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
     const rawPath = rawPathByRel.get(entry.path)
     if (!rawPath) return { state: "failed" }
     await runLateSweep()
+    if (lateOverBudget.has(rawPath)) return { state: "failed", reason: "over-file-limit" }
     const fetched = bodiesByRel.get(entry.path)
     if (fetched) {
       bodiesByRel.delete(entry.path)

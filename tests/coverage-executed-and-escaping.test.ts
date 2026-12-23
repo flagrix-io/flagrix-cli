@@ -488,3 +488,70 @@ describe("terminal output escapes text from the scanned target (#40)", () => {
     expect(text.replace(/\s+/g, " ")).toContain('"boot\\u001b[2J\\u0007.js"')
   })
 })
+
+describe("repository selection budgets", () => {
+  const summary = {
+    filesScanned: 235, skippedCount: 37492, readMode: "per-file", complete: true,
+    skippedFiles: [{ path: "image.png", reason: "unsupported-type" }],
+    skipCounts: { "over-file-limit": 30000, "unsupported-type": 7492 },
+    dependenciesChecked: 0
+  }
+
+  it("fails closed across reports without counting budget skips as read failures", () => {
+    const result = githubResult({ scanSummary: summary })
+    expect(exitCodeForScan(result)).toBe(EXIT.INCOMPLETE)
+    expect(scanReport(result)).toMatchObject({
+      verdict: "incomplete", safeToClone: false,
+      coverage: { filesUnread: 0, budgetSkipped: 30000, filesListed: 37727, reason: "scan-budget" }
+    })
+    for (const text of [renderRepoResult(result), renderMarkdownReport(result),
+      repoScanResponse(result).content[0]!.text, renderSarifReport(result, { yaraRules: [] })]) {
+      expect(text).toContain("235 of 37,727 files checked")
+      expect(text).toContain("30,000 over the scan budget")
+      expect(text).toContain("on GitHub")
+      expect(text).not.toMatch(/local copy|subdirectory/)
+      expect(text).not.toMatch(/100\/100|securityScore|GITHUB_TOKEN|could not be read/)
+    }
+  })
+
+  it("distinguishes unsupported files, a truncated listing and an actual warning", () => {
+    const unsupported = { ...summary, skipCounts: { "unsupported-type": 37492 } }
+    expect(exitCodeForScan(githubResult({ scanSummary: unsupported }))).toBe(EXIT.LOW)
+    const cut = githubResult({ scanSummary: { ...unsupported, treeTruncated: true } })
+    expect(exitCodeForScan(cut)).toBe(EXIT.INCOMPLETE)
+    expect(renderRepoResult(cut)).toContain("Listing truncated")
+    expect(renderRepoResult(cut)).not.toContain("of 37,727")
+    for (const riskLevel of ["medium", "high"]) {
+      const result = githubResult({ scanSummary: summary, riskLevel, safeToClone: false })
+      expect(scanReport(result).verdict).toBe(riskLevel)
+      expect(exitCodeForScan(result)).toBe(riskLevel === "medium" ? EXIT.MEDIUM : EXIT.HIGH)
+    }
+  })
+})
+
+it("uses the exact unread executable count while keeping path samples bounded", () => {
+  const result = githubResult()
+  Object.assign(result.scanSummary, {
+    unreadExecutedCount: 612, unreadExecutedFiles: Array.from({ length: 500 }, (_, i) => `file${i}`)
+  })
+  expect(coverageOf(result).filesUnread).toBe(612)
+  const text = repoScanResponse(result).content[0]!.text
+  expect(text).toContain("612 files that run")
+  expect(text).toContain("and 607 more")
+  expect(text).not.toContain("at least")
+})
+
+it("does not confuse unsupported or failed reads with a selection cap", () => {
+  for (const gap of [{ complete: true }, { complete: false, incompleteReason: "rate-limit" }]) {
+    const result = githubResult({ scanSummary: { filesScanned: 0, skippedCount: 1, readMode: "per-file", ...gap } })
+    const text = repoScanResponse(result).content[0]!.text
+    expect(text).not.toMatch(/Limited coverage|subdirectory/)
+    expect(text).toContain(gap.complete ? "file types" : "GITHUB_TOKEN")
+  }
+})
+
+it("uses the singular for one checked file without implying a total on a partial listing", () => {
+  const cut = githubResult({ scanSummary: { filesScanned: 1, skippedCount: 0, readMode: "per-file",
+    treeTruncated: true, complete: true } })
+  expect(renderRepoResult(cut)).toContain("1 file checked. Listing truncated")
+})

@@ -152,23 +152,27 @@ that SHA, so a push mid-scan or after the verdict can't silently invalidate it.
 
 ### Incomplete scans (exit 4)
 
-A per-file scan (`--no-tarball`, or the fallback when GitHub will not serve
-the archive) is one tree request plus up to ~200 file reads, and GitHub
-allows 60 requests an hour without a token. When the budget runs out part way
-through, the rest of the repository is never looked at — so a "low risk, no
-findings" result over 30 of 180 files is the absence of looking, not a clean
-bill of health. The default snapshot read spends one request on the
-contents instead, so it rarely gets here — see
+An otherwise low-risk scan exits **4** when Flagrix could not check enough
+of the repository to give a verdict. The human report omits the score.
+Medium and high findings keep their usual exit codes even on a partial scan.
+
+A per-file GitHub scan can use up to 200 file requests. Without a token,
+GitHub allows 60 requests an hour, so a scan can stop partway through.
+The default snapshot read usually avoids this limit. See
 [How much gets read](#how-much-gets-read).
 
-The result says so (`scanSummary.complete: false`, with
-`scanSummary.incompleteReason` of `"rate-limit"`, `"fetch-errors"` or
-`"executed-file-too-large"`), the human output withholds the verdict and the
-score, and the exit code is **4** instead of 0. In CI the exit code is the
-decision and nobody reads stdout, so a gate on `flagrix scan` stops here as it
-does on any non-zero code. Findings are the other way round: evidence found is
-evidence however little else was read, so a medium or high verdict keeps its
-own code and the coverage note reads "there may be more".
+If a selected file couldn't be read, `scanSummary.complete` is false.
+Check `scanSummary.incompleteReason` for `rate-limit`, `fetch-errors` or
+`executed-file-too-large`. The scan can also exit 4 when it read every
+selected file but hit its file or byte budget (`scan-budget`), received a
+partial listing (`tree-truncated`), or checked no file contents (`no-files`).
+Unsupported formats alone don't cause exit 4 if other files were checked.
+
+Use `coverage.budgetSkipped` for files beyond the selection and
+`coverage.filesUnread` for failed reads and oversized executable files.
+A token cannot change the selection budget. Local folder scans also limit
+the main selection to 16 MB of source and 4 MB of configs, with a 1 MB
+limit per code file.
 
 In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 
@@ -189,12 +193,12 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 }
 ```
 
-- `coverage.reason` is `"tree-truncated"` when the listing of a local folder
-  stopped early: a folder couldn't be opened, or the scan reached 100,000
-  entries or folders deeper than 64. Only `node_modules/` and Git's internal
+- `coverage.reason` is `"tree-truncated"` when GitHub truncates the tree or a
+  local listing stops early. Local scans stop at an unreadable folder,
+  100,000 entries or more than 64 folder levels. Only `node_modules/` and Git's internal
   folders such as `.git/objects/` are skipped, so a big `.venv/`, `target/` or
   `.next/` counts too. The files past that point were never listed, so a low
-  result there is `"incomplete"` and exits 4. Stderr names the folder or the
+  result there is `"incomplete"` and exits 4. For local scans, stderr names the folder or the
   limit. Archives flag their own limits as findings.
 - `coverage.reason` is `"executed-file-too-large"` when a file that runs on
   its own was over the 1 MB read limit: a Git hook or Git config, an install
@@ -203,7 +207,7 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
   4 until someone looks at the file. `coverage.unreadExecutedFiles` lists
   those files (up to 500) whatever the `reason`, and the note names up to
   five. They count in `filesUnread`.
-- `coverage.listingCut` is `true` when a folder or archive listing stopped
+- `coverage.listingCut` is `true` when a GitHub, folder or archive listing stopped
   early, and absent otherwise. With `reason` `"tree-truncated"` it says the
   same thing; under another reason it is the only sign the listing was cut,
   and the note says so too.
