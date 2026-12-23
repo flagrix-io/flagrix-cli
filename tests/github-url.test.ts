@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { parseRepoTarget, parseRepoTargetWithTail, resolveRepoBranch } from "../src/lib/github-url.js"
+import { parseAccountLogin, parseRepoTarget, parseRepoTargetWithTail, resolveRepoBranch } from "../src/lib/github-url.js"
 
 describe("parseRepoTarget", () => {
   it("parses owner/repo slugs", () => {
@@ -144,5 +144,17 @@ describe("resolveRepoBranch", () => {
       (await resolveRepoBranch(parsed.repo, parsed.treeTail, { githubToken: "ghp_expired", fetchFn })).branch
     ).toBe("feat/foo")
     expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("parseAccountLogin", () => {
+  it.each([
+    ["octocat", "octocat"],
+    [" https://github.com/octocat ", "octocat"],
+    ["https://github.com/vercel?tab=repositories", "vercel"],
+    ["https://github.com/orgs/vercel/repositories", "vercel"],
+    ["https://github.com/orgs", "orgs"]
+  ])("reads %s as %s", (input, login) => {
+    expect(parseAccountLogin(input)).toBe(login)
   })
 })

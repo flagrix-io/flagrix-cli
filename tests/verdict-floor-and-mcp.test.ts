@@ -6,7 +6,7 @@ import type { GitHubScanResult, GitHubUserScanResult } from "@flagrix/scanner-co
 
 import { createMcpServer, repoScanResponse, userScanResponse } from "../src/commands/mcp.js"
 import { scanReport } from "../src/lib/coverage.js"
-import { renderRepoResult } from "../src/lib/render.js"
+import { renderRepoResult, renderUserResult } from "../src/lib/render.js"
 import { executedConfigFloor } from "../src/lib/verdict-floor.js"
 
 function makeFloorResult(overrides: Partial<GitHubScanResult> = {}): GitHubScanResult {
@@ -157,8 +157,27 @@ describe("MCP tool annotations and structuredContent", () => {
       publicRepos: 40,
       riskScore: 0.05,
       riskLevel: "low",
-      riskFactors: [],
+      riskFactors: [
+        { factor: "NO_FOLLOWERS", weight: 0.2, description: "Zero followers" },
+        { factor: "INCOMPLETE_PROFILE", weight: 0.1, description: "Missing bio, name, or location" }
+      ],
       trustSignals: [],
+      signalSummary: "2 risk signals found",
+      accountType: "user",
+      activity: {
+        status: "unknown",
+        source: "user",
+        windowDays: 30,
+        eventCount: null,
+        eventCountIsMinimum: false,
+        description: "Recent activity unknown: GitHub's public events feed was unavailable."
+      },
+      repositoryPushes: {
+        latestPushedAt: "2026-12-01T00:00:00.000Z",
+        windowDays: 30,
+        reposPushedInWindow: 1,
+        description: "1 public non-fork repository received pushes in the last 30 days, latest 2026-12-01. Collaborators can push too."
+      },
       recommendation: "Established profile.",
       scannedAt: new Date("2026-12-08T12:00:00.000Z")
     } as unknown as GitHubUserScanResult
@@ -168,7 +187,20 @@ describe("MCP tool annotations and structuredContent", () => {
       summary: response.content[0]!.text,
       username: "octocat",
       riskLevel: "low",
-      rulesVersion: "2026.12.08.001"
+      rulesVersion: "2026.12.08.001",
+      signalSummary: "2 risk signals found",
+      activity: { status: "unknown", eventCount: null }
     })
+    expect(response.content[0]!.text).toContain("LOW risk profile — 2 risk signals found, security score 95/100.")
+    const text = renderUserResult(userResult)
+    expect(text).toContain("LOW RISK — 2 risk signals found")
+    for (const out of [response.content[0]!.text, text]) {
+      expect(out).toContain("Recent activity unknown: GitHub's public events feed was unavailable")
+      expect(out).toContain("Collaborators can push too.")
+      expect(out).not.toMatch(/90 days|inactive/i)
+    }
+
+    const clean = { ...userResult, riskFactors: [], signalSummary: "No risk signals found" }
+    expect(renderUserResult(clean)).toMatch(/LOW RISK {2}security score/)
   })
 })

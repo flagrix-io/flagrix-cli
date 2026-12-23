@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.15.001",
-  "lastUpdated": "2026-12-15T20:25:12.584Z",
+  "version": "2026.12.23.001",
+  "lastUpdated": "2026-12-23T15:08:10.884Z",
   "maliciousPackages": [
     {
       "name": "beavertail",
@@ -2604,10 +2604,10 @@
       {
         "id": "NO_RECENT_ACTIVITY",
         "name": "No Recent Activity",
-        "description": "No activity in last 90 days",
+        "description": "No public events in the last 30 days",
         "weight": 0.15,
         "condition": {
-          "field": "recentEventCount",
+          "field": "veryRecentEventCount",
           "operator": "eq",
           "value": 0
         }
@@ -2697,7 +2697,7 @@
       {
         "id": "CONSISTENT_ACTIVITY",
         "name": "Consistent Recent Activity",
-        "description": "{veryRecentEventCount} events in last 30 days",
+        "description": "Public events in the last 30 days: {veryRecentEventCount}",
         "weight": -0.15,
         "condition": {
           "field": "veryRecentEventCount",
@@ -2710,7 +2710,7 @@
       "mediumMinScore": 0.4,
       "highMinScore": 0.7,
       "recommendations": {
-        "low": "Profile appears legitimate. Standard caution advised for any collaboration requests.",
+        "low": "Low estimated risk from public profile data. Standard caution still applies to any collaboration request.",
         "medium": "Moderate risk. Review profile carefully. Check repository quality and recent activity before accepting collaboration.",
         "high": "High risk profile. Exercise extreme caution. Verify identity through other channels before trusting any collaboration requests."
       }

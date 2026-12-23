@@ -1,5 +1,6 @@
 import { scanGitHubUser } from "@flagrix/scanner-core"
 
+import { parseAccountLogin } from "../lib/github-url.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { renderUserResult } from "../lib/render.js"
 import { EXIT, exitCodeFor, resolveToken, wantJson } from "./shared.js"
@@ -11,7 +12,7 @@ export interface ScanUserOptions {
 
 /** `flagrix scan-user <login>` — returns the process exit code. */
 export async function runScanUser(login: string, options: ScanUserOptions): Promise<number> {
-  const username = login.trim().replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\/.*$/, "")
+  const username = parseAccountLogin(login)
   if (!/^[A-Za-z0-9-]+$/.test(username)) {
     console.error(`flagrix: not a GitHub username: "${login}"`)
     return EXIT.ERROR

@@ -172,14 +172,20 @@ export function renderUserResult(result: GitHubUserScanResult, rulesVersion?: st
 
   lines.push("")
   lines.push(`  ${bold(displayText(result.username))}  ${dim(displayText(result.profileUrl))}`)
+  const label =
+    result.riskLevel === "low" && result.riskFactors.length > 0
+      ? `${v.label} — ${displayText(result.signalSummary)}`
+      : v.label
   lines.push(
-    `  ${v.color(bold(v.label))}  ${dim(`security score ${securityScore(result.riskScore)}/100`)}`
+    `  ${v.color(bold(label))}  ${dim(`security score ${securityScore(result.riskScore)}/100`)}`
   )
   lines.push(
     dim(
       `  ${result.accountAgeDays} days old · ${result.followers} followers · ${result.publicRepos} public repos`
     )
   )
+  lines.push(dim(`  ${displayText(result.activity.description)}`))
+  lines.push(dim(`  ${displayText(result.repositoryPushes.description)}`))
   for (const f of result.riskFactors) {
     lines.push(`  ${bold("RISK")}  ${displayText(f.description)} ${dim(`(+${Math.round(f.weight * 100)}%)`)}`)
   }

@@ -7,7 +7,7 @@ import { z } from "zod"
 import { scanFileTree, scanGitHubRepo, scanGitHubUser } from "@flagrix/scanner-core"
 import type { FileTreeScanResult, GitHubScanResult, GitHubUserScanResult } from "@flagrix/scanner-core"
 
-import { parseRepoTargetWithTail, resolveRepoBranch } from "../lib/github-url.js"
+import { parseAccountLogin, parseRepoTargetWithTail, resolveRepoBranch } from "../lib/github-url.js"
 import { expandHomePath, readLocalTarget } from "../lib/local-source.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
@@ -200,8 +200,9 @@ export function localScanResponse(result: FileTreeScanResult, note?: string | nu
 
 export function userScanResponse(result: GitHubUserScanResult, rulesVersion: string) {
   const summary =
-    `${result.riskLevel.toUpperCase()} risk profile — security score ` +
+    `${result.riskLevel.toUpperCase()} risk profile — ${result.signalSummary}, security score ` +
     `${securityScore(result.riskScore)}/100. ${result.recommendation} ` +
+    `${result.activity.description} ${result.repositoryPushes.description} ` +
     `Detection rules v${rulesVersion}.`
   const payload = { ...result, rulesVersion }
   const structuredContent = JSON.parse(JSON.stringify({ summary, ...payload })) as Record<string, unknown>
@@ -341,10 +342,10 @@ export function createMcpServer(): McpServer {
   server.registerTool(
     "scan_github_user",
     {
-      title: "Scan a GitHub user profile for scam signals",
+      title: "Scan a GitHub user or organization profile for scam signals",
       description:
-        "Scores a GitHub user profile for throwaway-account and scam signals (account age, " +
-        "followers, activity, repository authenticity). Useful for vetting a 'recruiter' or " +
+        "Scores a GitHub user or organization profile for throwaway-account and scam signals " +
+        "(account age, followers, public activity in the last 30 days, repositories). Useful for vetting a 'recruiter' or " +
         "'client' before engaging with their repositories.",
       annotations: READ_ONLY_TOOL_ANNOTATIONS,
       inputSchema: {
@@ -352,10 +353,7 @@ export function createMcpServer(): McpServer {
       }
     },
     async ({ username }) => {
-      const login = username
-        .trim()
-        .replace(/^https?:\/\/(www\.)?github\.com\//, "")
-        .replace(/\/.*$/, "")
+      const login = parseAccountLogin(username)
       const loaded = await loadSignatures()
       const result = await scanGitHubUser(login, {
         githubToken: resolveToken(),

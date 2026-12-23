@@ -150,3 +150,11 @@ export async function resolveRepoBranch(
     return repo
   }
 }
+
+/** The login in a username or profile URL, including `github.com/orgs/<org>/…` pages. */
+export function parseAccountLogin(input: string): string {
+  return input
+    .trim()
+    .replace(/^https?:\/\/(www\.)?github\.com\/(orgs\/(?=[^/]))?/, "")
+    .replace(/[/?#].*$/, "")
+}
