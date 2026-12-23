@@ -13,6 +13,7 @@ import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
 import {
   coverageOf,
+  coverageHeadline,
   describeCoverage,
   describeReadFallback,
   readModeLabel,
@@ -91,10 +92,10 @@ const LOCAL_INCOMPLETE_GUIDANCE =
  * token or a second scan reads no more of it: only a person can.
  */
 function executedUnreadGuidance(coverage: Coverage, local: boolean): string {
-  const count = coverage.unreadExecutedFiles?.length ?? 0
+  const count = coverage.unreadExecutedCount ?? coverage.unreadExecutedFiles?.length ?? 0
   const many = count > 1
   // The engine lists at most 500, so a full list may be short of the total.
-  const subject = !many ? "a file that runs" : `${count >= 500 ? "at least " : ""}${count} files that run`
+  const subject = !many ? "a file that runs" : `${coverage.unreadExecutedCount === undefined && count >= 500 ? "at least " : ""}${count} files that run`
   const what = local
     ? ` on ${many ? "their" : "its"} own (a Git hook, an install script, or a config an editor or agent runs)`
     : " on install or when the repository is opened"
@@ -124,7 +125,7 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
   const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
   const pinned = `(verdict pinned to commit ${result.commitSha ?? "unknown"})`
   const headline = coverage.unreliableClear
-    ? `INCOMPLETE SCAN — no verdict, security score withheld ${pinned}.`
+    ? `${coverageHeadline(coverage) || "INCOMPLETE SCAN — no verdict"}, security score withheld ${pinned}.`
     : `${result.riskLevel.toUpperCase()} risk — security score ${securityScore(result.riskScore)}/100 ${pinned}.`
   const readMode = readModeLabel(coverage)
   const read = readMode ? `${result.scanSummary.filesScanned} files ${readMode}.` : null
@@ -134,7 +135,7 @@ export function repoScanResponse(result: GitHubScanResult, note?: string | null,
     guidanceFor(result, coverage),
     ...(floor ? [floor.reason] : []),
     ...(read ? [read] : []),
-    ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length)]),
+    ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length, !coverage.unreliableClear)]),
     ...(fallback ? [fallback] : []),
     ...(rulesVersion ? [`Detection rules v${rulesVersion}.`] : []),
     ...(note ? [`Note: ${note}.`] : [])
@@ -166,7 +167,7 @@ export function localScanResponse(result: FileTreeScanResult, note?: string | nu
   const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
   const target = `(${result.source.kind}: ${displayPath(result.source.label)})`
   const headline = coverage.unreliableClear
-    ? `INCOMPLETE SCAN — no verdict, security score withheld ${target}.`
+    ? `${coverageHeadline(coverage) || "INCOMPLETE SCAN — no verdict"}, security score withheld ${target}.`
     : `${result.riskLevel.toUpperCase()} risk — security score ${securityScore(result.riskScore)}/100 ${target}.`
   const readMode = readModeLabel(coverage)
   const read = readMode ? `${result.scanSummary.filesScanned} files ${readMode}.` : null
@@ -175,7 +176,7 @@ export function localScanResponse(result: FileTreeScanResult, note?: string | nu
     localGuidanceFor(result, coverage),
     ...(floor ? [floor.reason] : []),
     ...(read ? [read] : []),
-    ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length)]),
+    ...(coverage.complete ? [] : [describeCoverage(coverage, result.findings.length, !coverage.unreliableClear)]),
     ...(rulesVersion ? [`Detection rules v${rulesVersion}.`] : []),
     ...(note ? [`Note: ${note}.`] : [])
   ].join(" ")
@@ -218,7 +219,9 @@ function guidanceFor(result: GitHubScanResult, coverage: Coverage): string {
   if (coverage.unreliableClear) {
     return coverage.reason === "executed-file-too-large"
       ? executedUnreadGuidance(coverage, false)
-      : INCOMPLETE_GUIDANCE
+      : coverage.budgetSkipped || coverage.listingCut || coverage.reason === "no-files"
+        ? "NO VERDICT: Do not clone, install or execute until a human reviews the unchecked files."
+        : INCOMPLETE_GUIDANCE
   }
   if (result.riskLevel !== "low" && verdictIsInstallTime(result)) {
     return `${INSTALL_GUIDANCE[result.riskLevel]} ${INSTALL_TIME_NOTE}`
@@ -230,7 +233,9 @@ function localGuidanceFor(result: FileTreeScanResult, coverage: Coverage): strin
   if (coverage.unreliableClear) {
     return coverage.reason === "executed-file-too-large"
       ? executedUnreadGuidance(coverage, true)
-      : LOCAL_INCOMPLETE_GUIDANCE
+      : coverage.budgetSkipped || coverage.listingCut || coverage.reason === "no-files"
+        ? "NO VERDICT: Do not open, install or execute until a human reviews the unchecked files."
+        : LOCAL_INCOMPLETE_GUIDANCE
   }
   if (result.riskLevel !== "low" && verdictIsInstallTime(result)) {
     return `${INSTALL_GUIDANCE[result.riskLevel]} ${INSTALL_TIME_NOTE}`

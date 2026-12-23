@@ -2,6 +2,7 @@ import type { GitHubUserScanResult } from "@flagrix/scanner-core"
 
 import {
   coverageOf,
+  coverageHeadline,
   describeCoverage,
   describeReadFallback,
   isFileTreeScanResult,
@@ -102,7 +103,8 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
     // Withhold the clean verdict and the score: both would read as a clean
     // bill of health for files that were never opened.
     const subject = isLocal ? "this target" : "this repository"
-    lines.push(
+    const headline = coverageHeadline(coverage)
+    lines.push(headline ? `  ${yellow(bold(headline))}` :
       `  ${yellow(bold("SCAN INCOMPLETE — no verdict"))}  ${dim(`not enough of ${subject} was read to give a verdict`)}`
     )
   } else {
@@ -128,7 +130,7 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
 
   if (!coverage.complete) {
     lines.push("")
-    const note = displayText(describeCoverage(coverage, result.findings.length))
+    const note = displayText(describeCoverage(coverage, result.findings.length, !coverage.unreliableClear))
     for (const line of wrapNote(note, "  ")) lines.push(yellow(line))
   }
 

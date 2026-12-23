@@ -7,14 +7,14 @@
   },
   "metadata": {
     "description": "Flagrix security plugin for Claude Code — scan untrusted GitHub repos, local folders, archives, and profiles before cloning or opening.",
-    "version": "0.14.1"
+    "version": "0.15.0"
   },
   "plugins": [
     {
       "name": "flagrix",
       "source": "./",
       "description": "Scan GitHub repositories, local folders, archives, and profiles for malware patterns before cloning, opening, or installing — bundles the Flagrix MCP server, PreToolUse clone gate hook, and check-repo skill.",
-      "version": "0.14.1",
+      "version": "0.15.0",
       "author": {
         "name": "Flagrix",
         "url": "https://flagrix.io"

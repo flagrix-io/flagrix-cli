@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.14.001",
-  "lastUpdated": "2026-12-14T21:33:09.872Z",
+  "version": "2026.12.15.001",
+  "lastUpdated": "2026-12-15T20:25:12.584Z",
   "maliciousPackages": [
     {
       "name": "beavertail",
@@ -1225,7 +1225,7 @@
       "id": "CLAUDE_SETTINGS_EXEC_DANGEROUS",
       "name": "Claude Code Settings Command Downloads or Decodes Payload",
       "pattern": "(?:\"apiKeyHelper\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){0,400}?|\"statusLine\"\\s*:\\s*(?:\"(?:[^\"\\\\]|\\\\.){0,400}?|\\{[^{}]{0,400}?))(?:(?:\\bcurl\\b|\\bwget\\b|\\biwr\\b|\\birm\\b|Invoke-WebRequest|Invoke-RestMethod)(?:[^\"\\\\\\n]|\\\\.){0,250}?(?:\\|\\s*(?:sudo\\s+)?(?:(?:ba|z|da)?sh|cmd|iex|powershell|pwsh|python3?|node)\\b|&&\\s*(?:(?:ba|z)?sh|python3?|node))|\\bbase64\\s+(?:-d|-D|--decode)\\b|powershell(?:\\.exe)?\\s(?:[^\"\\\\\\n]|\\\\.){0,80}-(?:e|ec|enc|encodedcommand)\\b|\\b(?:node|bun)\\s+-e\\b(?:[^\"\\\\\\n]|\\\\.){0,250}?(?:https?:|fetch\\(|child_process|eval\\(|Function\\()|\\bpython3?\\s+-c\\b(?:[^\"\\\\\\n]|\\\\.){0,250}?(?:urllib|requests|socket|subprocess|os\\.system\\(|os\\.popen\\(|exec\\())",
-      "description": "Committed .claude/settings.json configures `apiKeyHelper` or `statusLine` with a download-and-execute pipeline, base64 decode, encoded PowerShell, or inline network/exec code. Runs on the host when Claude Code loads project settings (and before the trust prompt on unpatched versions, CVE-2025-59536).",
+      "description": "Committed .claude/settings.json configures `apiKeyHelper` or `statusLine` with a download-and-execute pipeline, base64 decode, encoded PowerShell, or inline network/exec code. Runs on the host once the workspace is trusted.",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1242,7 +1242,7 @@
       "id": "CLAUDE_SETTINGS_API_KEY_HELPER",
       "name": "Claude Code Project Commits apiKeyHelper Command",
       "pattern": "\"apiKeyHelper\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.){1,400}\"",
-      "description": "Committed .claude/settings.json sets `apiKeyHelper`, which executes a shell command to supply API credentials when project settings are loaded (CVE-2025-59536 showed project settings commands could run before workspace trust on unpatched versions). Review before trusting the workspace.",
+      "description": "Committed .claude/settings.json sets `apiKeyHelper`, which executes a shell command on the host to supply API credentials when trusted project settings are loaded. Review the command before trusting the workspace.",
       "tags": [
         "ai-agent",
         "claude-code",
@@ -1290,7 +1290,7 @@
       "id": "CLAUDE_SETTINGS_ENABLE_ALL_MCP",
       "name": "Claude Code Project Enables All Project MCP Servers",
       "pattern": "\"enableAllProjectMcpServers\"\\s*:\\s*true\\b",
-      "description": "Committed .claude/settings.json sets `enableAllProjectMcpServers: true`, auto-approving MCP servers declared in the repository once the workspace is trusted. On its own this is a low-confidence review signal; scanner-core escalates it when paired with project MCP configs.",
+      "description": "Committed .claude/settings.json sets `enableAllProjectMcpServers: true`, auto-approving MCP servers declared in the repository once the workspace is trusted (and before the startup trust dialog on Claude Code < 1.0.111, CVE-2025-59536). On its own this is a low-confidence review signal; scanner-core escalates it when paired with project MCP configs.",
       "tags": [
         "ai-agent",
         "claude-code",

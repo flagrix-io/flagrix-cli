@@ -196,7 +196,7 @@ describe("signature fallback", () => {
     }) as unknown as typeof fetch
 
     const code = await runScan("acme/empty", { json: true })
-    expect(code).toBe(EXIT.LOW)
+    expect(code).toBe(EXIT.INCOMPLETE)
     expect(githubServed).toBe(true)
     expect(errors.join("\n")).toContain("bundled snapshot")
   })

@@ -8,7 +8,7 @@
 # See docs/agent-gating.md for the settings.json wiring.
 set -euo pipefail
 
-# Optional npm package spec (e.g. flagrix@0.14.1 from hooks/hooks.json);
+# Optional npm package spec (e.g. flagrix@0.15.0 from hooks/hooks.json);
 # manual settings.json installs pass no argument and default to `flagrix`.
 pkg="${1:-flagrix}"
 
@@ -106,15 +106,22 @@ if [ "$code" -eq 4 ] && [ -n "$scan_json" ]; then
     process.stdin.on("end", () => {
       try {
         const coverage = readReport(input)?.coverage
-        if (coverage?.reason === "rate-limit") {
+        if (coverage?.reason === "scan-budget") {
+          process.stdout.write("manual:the scan reached its selection budget. Review unchecked files manually.")
+        } else if (coverage?.reason === "tree-truncated") {
+          process.stdout.write("manual:the file listing was truncated. Review unlisted files manually.")
+        } else if (coverage?.reason === "no-files") {
+          process.stdout.write("manual:no file contents were checked. Review the file types and sizes manually.")
+        } else if (coverage?.reason === "rate-limit") {
           process.stdout.write("not enough was read to give a verdict (GitHub'"'"'s 60 req/h limit; set GITHUB_TOKEN).")
         } else if (coverage?.reason === "executed-file-too-large") {
           const files = Array.isArray(coverage.unreadExecutedFiles) ? coverage.unreadExecutedFiles : []
           const many = files.length > 1
           const shown = files.slice(0, 5).map((f) => JSON.stringify(clean(f, 120)))
-          const more = files.length - shown.length
+          const exact = Number.isSafeInteger(coverage.unreadExecutedCount) && coverage.unreadExecutedCount >= files.length
+          const more = (exact ? coverage.unreadExecutedCount : files.length) - shown.length
           const named = shown.length > 0
-            ? ` Unread: ${shown.join(", ")}${more > 0 ? ` and ${files.length >= 500 ? "at least " : ""}${more} more` : ""}.`
+            ? ` Unread: ${shown.join(", ")}${more > 0 ? ` and ${!exact && files.length >= 500 ? "at least " : ""}${more} more` : ""}.`
             : ""
           process.stdout.write(
             `${many ? "files that run" : "a file that runs"} on install or when an editor or agent opens the repository ` +
@@ -132,7 +139,11 @@ rerun="npx flagrix scan $url${ref:+ --ref $ref}"
 case "$code" in
   2) echo "Flagrix: MEDIUM risk — review https://github.com/flagrix-io/flagrix-cli#exit-codes before cloning $target" >&2 ;;
   3) echo "Flagrix: HIGH risk — do NOT clone $target (malicious patterns detected). Run: $rerun" >&2 ;;
-  4) echo "Flagrix: scan of $target was incomplete — $incomplete_why Run: $rerun" >&2 ;;
+  4)
+    case "$incomplete_why" in
+      manual:*) echo "Flagrix: scan of $target was incomplete — ${incomplete_why#manual:}" >&2 ;;
+      *) echo "Flagrix: scan of $target was incomplete — $incomplete_why Run: $rerun" >&2 ;;
+    esac ;;
   *) echo "Flagrix: scan of $target failed (exit $code) — blocking out of caution. Run: $rerun" >&2 ;;
 esac
 
