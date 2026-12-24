@@ -166,7 +166,7 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
     lines.push("")
     lines.push(dim(`  Verdict applies to commit ${result.commitSha} — re-scan after new pushes.`))
   }
-  lines.push(...quotaLine("quota" in result ? result.quota : undefined))
+  if ("quota" in result && coverage.reason !== "rate-limit") lines.push(...quotaLine(result.quota))
   lines.push(...rulesLine(rulesVersion))
   lines.push(dim(`  ${result.disclaimer}`))
   lines.push("")
