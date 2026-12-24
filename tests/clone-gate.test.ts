@@ -117,7 +117,7 @@ describe("clone gate hook", () => {
       })).stderr
     expect(why({ kind: "primary", authenticated: false, retryAt })).toMatch(/set GITHUB_TOKEN\)\. Try again after .*:\d\d/)
     expect(why({ kind: "primary", authenticated: true, retryAt })).toMatch(/the token's account reached GitHub's hourly limit\)\. Try/)
-    expect(why({ kind: "secondary", authenticated: false })).toContain("limiting requests for a moment). Run:")
+    expect(why({ kind: "secondary", authenticated: false })).toContain("limiting requests for a moment). Wait at least a minute. Run:")
     expect(why({ kind: "secondary", authenticated: false })).not.toContain("GITHUB_TOKEN")
   })
 

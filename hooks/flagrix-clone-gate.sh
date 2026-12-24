@@ -115,7 +115,8 @@ if [ "$code" -eq 4 ] && [ -n "$scan_json" ]; then
         } else if (coverage?.reason === "rate-limit") {
           const limit = coverage.rateLimit
           const at = Date.parse(limit?.retryAt)
-          const retry = at > Date.now() ? ` Try again after ${new Date(Math.ceil(at / 60000) * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : ""
+          const retry = at > Date.now() ? ` Try again after ${new Date(Math.ceil(at / 60000) * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
+            : limit?.kind === "secondary" ? " Wait at least a minute." : ""
           const why = limit?.kind === "secondary" ? "GitHub is limiting requests for a moment"
             : limit?.authenticated ? "the token'"'"'s account reached GitHub'"'"'s hourly limit"
             : "GitHub'"'"'s 60 req/h limit; set GITHUB_TOKEN"

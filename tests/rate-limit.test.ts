@@ -10,7 +10,8 @@ import { runScan } from "../src/commands/scan.js"
 import { runScanUser } from "../src/commands/scan-user.js"
 import { EXIT } from "../src/commands/shared.js"
 import { coverageOf, describeCoverage, scanReport } from "../src/lib/coverage.js"
-import { retryAdvice } from "../src/lib/rate-limit.js"
+import { describeQuota, retryAdvice } from "../src/lib/rate-limit.js"
+import { renderRepoResult, renderUserResult } from "../src/lib/render.js"
 
 const SIGNATURES = { version: "9999.01.01.001", rules: [], malicious_packages: [], known_bad_hashes: [] }
 let errors: string[]
@@ -86,7 +87,7 @@ it("offers no token for throttling, a spent token or a permission error", async 
 
   github(401, "Bad credentials", {}, [403, spent()])
   await runScan("acme/app", { json: true, token: "fake" })
-  expect(errors.at(-1)).toMatch(/invalid or expired.*used up too\. Try again after /)
+  expect(errors.at(-1)).toMatch(/invalid or expired.*also limiting requests without a token\. Try again after /)
 })
 
 it("puts the retry time in the MCP error", async () => {
@@ -103,6 +104,21 @@ it("puts the retry time in the MCP error", async () => {
     expect(JSON.stringify(result.content)).toContain("Try again after ")
   }
   await client.close()
+})
+
+it("prints the requests left once half are used", () => {
+  const quota = (remaining: number) => ({ limit: 60, remaining, authenticated: false, resetAt: new Date(Date.now() + 1_200_000).toISOString() })
+  expect(describeQuota(quota(31))).toBe("")
+  expect(describeQuota({ ...quota(3), resetAt: new Date(0).toISOString() })).toBe("")
+  const line = /30 of 60 GitHub requests left until .*shared by everyone on your network\./
+  expect(renderRepoResult({
+    repo: { owner: "acme", repo: "app", branch: "main", url: "" }, riskLevel: "low", riskScore: 0, findings: [], safeToClone: true, disclaimer: "",
+    quota: quota(30), scanSummary: { filesScanned: 1, dependenciesChecked: 0, skippedFiles: [], skippedCount: 0, complete: true }
+  } as unknown as Parameters<typeof renderRepoResult>[0])).toMatch(line)
+  expect(renderUserResult({
+    username: "acme", profileUrl: "", riskLevel: "low", riskScore: 0, riskFactors: [], trustSignals: [], signalSummary: "", recommendation: "",
+    activity: { description: "" }, repositoryPushes: { description: "" }, accountAgeDays: 1, followers: 0, publicRepos: 0, disclaimer: "", quota: quota(30)
+  } as unknown as Parameters<typeof renderUserResult>[0])).toMatch(line)
 })
 
 it("reports the limit behind a partial scan once, in coverage", () => {

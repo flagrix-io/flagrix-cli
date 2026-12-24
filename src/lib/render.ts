@@ -1,4 +1,4 @@
-import type { GitHubUserScanResult } from "@flagrix/scanner-core"
+import type { GitHubQuota, GitHubUserScanResult } from "@flagrix/scanner-core"
 
 import {
   coverageOf,
@@ -11,6 +11,7 @@ import {
 } from "./coverage.js"
 import { displayPath, displayText } from "./display-safe.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "./install-time.js"
+import { describeQuota } from "./rate-limit.js"
 import { executedConfigFloor } from "./verdict-floor.js"
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR
@@ -64,6 +65,11 @@ export function securityScore(riskScore: number): number {
 /** The footer line naming the rules a scan ran with — empty when unknown. */
 function rulesLine(rulesVersion?: string): string[] {
   return rulesVersion ? [dim(`  Detection rules v${rulesVersion}.`)] : []
+}
+
+function quotaLine(quota?: GitHubQuota): string[] {
+  const left = describeQuota(quota)
+  return left ? [dim(`  ${left}`)] : []
 }
 
 export function targetTitle(result: ScanResultLike): string {
@@ -160,6 +166,7 @@ export function renderRepoResult(result: ScanResultLike, rulesVersion?: string):
     lines.push("")
     lines.push(dim(`  Verdict applies to commit ${result.commitSha} — re-scan after new pushes.`))
   }
+  lines.push(...quotaLine("quota" in result ? result.quota : undefined))
   lines.push(...rulesLine(rulesVersion))
   lines.push(dim(`  ${result.disclaimer}`))
   lines.push("")
@@ -201,6 +208,7 @@ export function renderUserResult(result: GitHubUserScanResult, rulesVersion?: st
       )
     )
   }
+  lines.push(...quotaLine(result.quota))
   lines.push(...rulesLine(rulesVersion))
   lines.push("")
   return lines.join("\n")

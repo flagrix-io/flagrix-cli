@@ -80,8 +80,7 @@ const INSTALL_GUIDANCE = {
 const INCOMPLETE_GUIDANCE =
   "NO VERDICT: only part of this repository was read, so this is NOT a clean " +
   "result. Do NOT clone, install, or execute this code until a " +
-  "complete scan succeeds (set GITHUB_TOKEN and scan again) or a human has " +
-  "reviewed it."
+  "complete scan succeeds or a human has reviewed it."
 
 const LOCAL_INCOMPLETE_GUIDANCE =
   "NO VERDICT: only part of this target was read, so this is NOT a clean " +
