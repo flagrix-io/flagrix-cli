@@ -22,6 +22,7 @@ import {
 } from "../lib/coverage.js"
 import { displayPath } from "../lib/display-safe.js"
 import { INSTALL_TIME_NOTE, verdictIsInstallTime } from "../lib/install-time.js"
+import { failureText } from "../lib/rate-limit.js"
 import { redactFindingSecrets } from "../lib/redact.js"
 import { securityScore } from "../lib/render.js"
 import { executedConfigFloor } from "../lib/verdict-floor.js"
@@ -244,6 +245,11 @@ function localGuidanceFor(result: FileTreeScanResult, coverage: Coverage): strin
   return LOCAL_GUIDANCE[result.riskLevel]
 }
 
+/** The server reports a thrown error's message, so put the retry time in it. */
+function explainLimit(error: unknown): never {
+  throw new Error(failureText(error), { cause: error })
+}
+
 /** Build the configured MCP server (exported for tool-metadata tests). */
 export function createMcpServer(): McpServer {
   const server = new McpServer({ name: "flagrix", version: VERSION })
@@ -287,7 +293,7 @@ export function createMcpServer(): McpServer {
         osvFeed: await loadOsvFeed(),
         tarball: tarball ?? READ_WHOLE_SNAPSHOT_BY_DEFAULT
       }
-      const result = await scanGitHubRepo(repo, scanOptions)
+      const result = await scanGitHubRepo(repo, scanOptions).catch(explainLimit)
       return repoScanResponse(result, describeSource(loaded), loaded.signatures.version)
     }
   )
@@ -358,7 +364,7 @@ export function createMcpServer(): McpServer {
       const result = await scanGitHubUser(login, {
         githubToken: resolveToken(),
         userProfileRules: loaded.signatures.userProfileRules
-      })
+      }).catch(explainLimit)
       return userScanResponse(result, loaded.signatures.version)
     }
   )

@@ -1,6 +1,7 @@
 import { scanGitHubUser } from "@flagrix/scanner-core"
 
 import { parseAccountLogin } from "../lib/github-url.js"
+import { failureText } from "../lib/rate-limit.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { renderUserResult } from "../lib/render.js"
 import { EXIT, exitCodeFor, resolveToken, wantJson } from "./shared.js"
@@ -35,7 +36,7 @@ export async function runScanUser(login: string, options: ScanUserOptions): Prom
     }
     return exitCodeFor(result.riskLevel)
   } catch (error) {
-    console.error(`flagrix: profile scan failed — ${(error as Error).message}`)
+    console.error(`flagrix: profile scan failed — ${failureText(error)}`)
     return EXIT.ERROR
   }
 }

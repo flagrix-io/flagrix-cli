@@ -109,6 +109,18 @@ describe("clone gate hook", () => {
     expect(r.stderr).toContain("not enough was read to give a verdict (GitHub's 60 req/h limit; set GITHUB_TOKEN).")
   })
 
+  it("on exit 4 from a rate limit, says when to retry and drops token advice that wouldn't help", () => {
+    const retryAt = new Date(Date.now() + 1_200_000).toISOString()
+    const why = (rateLimit: object) =>
+      runHook("git clone https://github.com/acme/tool", 4, JSON.stringify({
+        verdict: "incomplete", coverage: { complete: false, reason: "rate-limit", rateLimit }
+      })).stderr
+    expect(why({ kind: "primary", authenticated: false, retryAt })).toMatch(/set GITHUB_TOKEN\)\. Try again after .*:\d\d/)
+    expect(why({ kind: "primary", authenticated: true, retryAt })).toMatch(/the token's account reached GitHub's hourly limit\)\. Try/)
+    expect(why({ kind: "secondary", authenticated: false })).toContain("limiting requests for a moment). Run:")
+    expect(why({ kind: "secondary", authenticated: false })).not.toContain("GITHUB_TOKEN")
+  })
+
   it("on exit 4 for another reason, gives no token hint", () => {
     const report = JSON.stringify({ verdict: "incomplete", coverage: { complete: false, reason: "fetch-errors" } })
     const r = runHook("git clone https://github.com/acme/tool", 4, report)
