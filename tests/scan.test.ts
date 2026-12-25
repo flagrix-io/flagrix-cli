@@ -464,6 +464,7 @@ describe("JSON verdict and coverage", () => {
       filesRead: 1,
       filesUnread: 2,
       reason: "rate-limit",
+      rateLimit: { kind: "primary", authenticated: false },
       readMode: "per-file"
     })
     // Kept for compatibility: the engine's reading of the one file it saw.
@@ -495,6 +496,7 @@ describe("JSON verdict and coverage", () => {
       filesRead: 1,
       filesUnread: 2,
       reason: "rate-limit",
+      rateLimit: { kind: "primary", authenticated: false },
       readMode: "per-file"
     })
   })

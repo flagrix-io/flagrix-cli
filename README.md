@@ -185,6 +185,11 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
     "filesRead": 30,
     "filesUnread": 150,
     "reason": "rate-limit",
+    "rateLimit": {
+      "kind": "primary",
+      "authenticated": false,
+      "retryAt": "2026-12-24T14:32:00.000Z"
+    },
     "readMode": "per-file"
   },
   "riskLevel": "low",
@@ -193,6 +198,9 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
 }
 ```
 
+- `coverage.rateLimit` says which GitHub limit stopped the scan: `primary` is
+  the hourly one, `secondary` is short-term throttling. `authenticated` tells
+  whether a token was in use, and `retryAt` is there when GitHub gave a time.
 - `coverage.reason` is `"tree-truncated"` when GitHub truncates the tree or a
   local listing stops early. Local scans stop at an unreadable folder,
   100,000 entries or more than 64 folder levels. Only `node_modules/` and Git's internal
@@ -291,7 +299,8 @@ Unauthenticated scans use GitHub's 60 req/h budget (a scan reads the commit's co
 single request, or one request per scanned file, up to ~200, with
 `--no-tarball`). Set
 `GITHUB_TOKEN` (or `FLAGRIX_GITHUB_TOKEN`, or `--token`) to raise it to 5,000/h
-and to scan private repositories. A scan that runs out of budget reports partial
+and to scan private repositories. Without a token, everyone on your network
+shares the 60. When GitHub refuses a scan, the error says when to try again. A scan that runs out of budget reports partial
 coverage and exits 4 — see [Incomplete scans](#incomplete-scans-exit-4).
 
 ## Privacy

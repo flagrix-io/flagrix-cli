@@ -1,5 +1,6 @@
 import type {
   FileTreeScanResult,
+  GitHubRateLimit,
   GitHubScanResult,
   RiskLevel,
   ScanReadMode,
@@ -7,6 +8,7 @@ import type {
 } from "@flagrix/scanner-core"
 
 import { formatDisplayLabel } from "./display-safe.js"
+import { describeRateLimit } from "./rate-limit.js"
 import { executedConfigFloor, type ExecutedConfigFloor } from "./verdict-floor.js"
 
 export type ScanResultLike = GitHubScanResult | FileTreeScanResult
@@ -38,6 +40,8 @@ export interface Coverage {
    * editor or agent runs) was over the 1 MB read limit, so it was never read.
    */
   reason?: "rate-limit" | "fetch-errors" | "tree-truncated" | "executed-file-too-large" | "scan-budget" | "no-files"
+  /** The GitHub limit behind `"rate-limit"`: which one, and when it ends. */
+  rateLimit?: GitHubRateLimit
   /**
    * Files that run on clone, install, commit or agent start and were left
    * unread for their size (the engine lists at most 500). Present only when
@@ -95,6 +99,7 @@ export function coverageOf(result: ScanResultLike): Coverage {
     filesUnread,
     reason: summary.incompleteReason ?? (listingCut ? "tree-truncated" :
       budgetSkipped ? "scan-budget" : noFiles ? "no-files" : undefined),
+    ...("rateLimit" in result && result.rateLimit ? { rateLimit: result.rateLimit } : {}),
     ...(budgetSkipped ? { budgetSkipped } : {}),
     ...(!skipCounts && summary.skippedCount > (summary.skippedFiles?.length ?? 0)
       ? { sampledSkips: true } : {}),
@@ -123,7 +128,7 @@ export type Verdict = RiskLevel | "incomplete"
  * plus the CLI's own coverage verdict (`verdict`, `coverage`, `rulesVersion`,
  * `executedConfigFloor`, and coverage-aware `safeToClone`).
  */
-export type ScanReport<T extends ScanResultLike = ScanResultLike> = Omit<T, "executedConfigFloor"> & {
+export type ScanReport<T extends ScanResultLike = ScanResultLike> = Omit<T, "executedConfigFloor" | "rateLimit"> & {
   verdict: Verdict
   coverage: Coverage
   rulesVersion?: string
@@ -133,6 +138,7 @@ export type ScanReport<T extends ScanResultLike = ScanResultLike> = Omit<T, "exe
 /**
  * Every engine field is kept so existing consumers don't break, with one
  * correction: `safeToClone` is forced to false when the clear is unreliable.
+ * The limit that cut a scan short is in `coverage.rateLimit` only.
  */
 export function scanReport<T extends ScanResultLike>(
   result: T,
@@ -140,7 +146,9 @@ export function scanReport<T extends ScanResultLike>(
 ): ScanReport<T> {
   const coverage = coverageOf(result)
   const floor = coverage.unreliableClear ? null : executedConfigFloor(result)
-  const { executedConfigFloor: _engineFloor, ...rest } = result
+  const { executedConfigFloor: _engineFloor, rateLimit: _limit, ...rest } = result as T & {
+    rateLimit?: GitHubRateLimit
+  }
   return {
     verdict: coverage.unreliableClear ? "incomplete" : result.riskLevel,
     coverage,
@@ -268,10 +276,8 @@ function describeReadGap(coverage: Coverage, findingCount: number, isLocal: bool
 
   if (coverage.reason === "rate-limit") {
     return (
-      `Stopped early — GitHub rate limit: ${counts}. Unauthenticated scans share ` +
-      `60 API requests an hour and one scan can need up to 200, so the rest of ` +
-      `the repository was never looked at. A token raises the limit to 5,000/hour ` +
-      `(--token, or GITHUB_TOKEN / FLAGRIX_GITHUB_TOKEN).${alsoExecuted} ${consequence}`
+      `Stopped early — GitHub rate limit: ${counts}, so the rest of the ` +
+      `repository was never looked at. ${describeRateLimit(coverage.rateLimit)}${alsoExecuted} ${consequence}`
     )
   }
 

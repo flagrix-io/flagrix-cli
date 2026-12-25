@@ -3,6 +3,7 @@ import type { YaraRule } from "@flagrix/scanner-core"
 
 import { parseRepoTargetWithTail, resolveRepoBranch } from "../lib/github-url.js"
 import { isLocalScanTarget, readLocalTarget } from "../lib/local-source.js"
+import { failureText } from "../lib/rate-limit.js"
 import { describeSource, loadSignatures } from "../lib/signatures.js"
 import { loadOsvFeed } from "../lib/osv-feed.js"
 import { renderRepoResult } from "../lib/render.js"
@@ -127,7 +128,7 @@ export async function runScan(target: string, options: ScanOptions): Promise<num
     console.log(formatScanOutput(result, format, loaded.signatures.version, loaded.signatures.yaraRules))
     return exitCodeForScan(result)
   } catch (error) {
-    console.error(`flagrix: scan failed — ${displayText((error as Error).message)}`)
+    console.error(`flagrix: scan failed — ${displayText(failureText(error))}`)
     return EXIT.ERROR
   }
 }

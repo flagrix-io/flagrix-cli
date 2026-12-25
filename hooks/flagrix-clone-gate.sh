@@ -8,7 +8,7 @@
 # See docs/agent-gating.md for the settings.json wiring.
 set -euo pipefail
 
-# Optional npm package spec (e.g. flagrix@0.16.0 from hooks/hooks.json);
+# Optional npm package spec (e.g. flagrix@0.17.0 from hooks/hooks.json);
 # manual settings.json installs pass no argument and default to `flagrix`.
 pkg="${1:-flagrix}"
 
@@ -113,7 +113,14 @@ if [ "$code" -eq 4 ] && [ -n "$scan_json" ]; then
         } else if (coverage?.reason === "no-files") {
           process.stdout.write("manual:no file contents were checked. Review the file types and sizes manually.")
         } else if (coverage?.reason === "rate-limit") {
-          process.stdout.write("not enough was read to give a verdict (GitHub'"'"'s 60 req/h limit; set GITHUB_TOKEN).")
+          const limit = coverage.rateLimit
+          const at = Date.parse(limit?.retryAt)
+          const retry = at > Date.now() ? ` Try again after ${new Date(Math.ceil(at / 60000) * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
+            : limit?.kind === "secondary" ? " Wait at least a minute." : ""
+          const why = limit?.kind === "secondary" ? "GitHub is limiting requests for a moment"
+            : limit?.authenticated ? "the token'"'"'s account reached GitHub'"'"'s hourly limit"
+            : "GitHub'"'"'s 60 req/h limit; set GITHUB_TOKEN"
+          process.stdout.write(`not enough was read to give a verdict (${why}).${retry}`)
         } else if (coverage?.reason === "executed-file-too-large") {
           const files = Array.isArray(coverage.unreadExecutedFiles) ? coverage.unreadExecutedFiles : []
           const many = files.length > 1
