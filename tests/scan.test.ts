@@ -6,6 +6,7 @@
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { gzipSync } from "node:zlib"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { scanGitHubRepo } from "@flagrix/scanner-core"
@@ -119,6 +120,114 @@ describe("flagrix scan — exit codes and JSON", () => {
     expect(result.riskLevel).toBe("low")
     expect(result.commitSha).toBe(MOCK_SHA)
     expect(result.repo).toMatchObject({ owner: "acme", repo: "clean" })
+  })
+
+  it("GitHub URL with --ref <sha> scans the explicit revision in tarball and per-file modes", async () => {
+    const PR_HEAD_SHA = "fedcba9876543210fedcba9876543210fedcba98"
+    const BASE = "https://api.github.com/repos/fork-owner/repo"
+    const EXPECTED_COMMIT_URL = `${BASE}/commits/${PR_HEAD_SHA}`
+    const EXPECTED_TREE_URL = `${BASE}/git/trees/${PR_HEAD_SHA}?recursive=1`
+    const EXPECTED_TARBALL_URL = `${BASE}/tarball/${PR_HEAD_SHA}`
+    const EXPECTED_CONTENT_URL = `${BASE}/contents/src/pr.js?ref=${PR_HEAD_SHA}`
+
+    const makeSingleFileTarGz = (name: string, content: string): Buffer => {
+      const data = Buffer.from(content, "utf8")
+      const header = Buffer.alloc(512)
+      header.write(name, 0, 100, "utf8")
+      header.write("0000644\0", 100, 8, "ascii")
+      header.write("0000000\0", 108, 8, "ascii")
+      header.write("0000000\0", 116, 8, "ascii")
+      header.write(`${data.length.toString(8).padStart(11, "0")}\0`, 124, 12, "ascii")
+      header.write("00000000000\0", 136, 12, "ascii")
+      header.fill(0x20, 148, 156)
+      header.write("0", 156, 1, "ascii")
+      header.write("ustar\0", 257, 6, "ascii")
+      header.write("00", 263, 2, "ascii")
+      let sum = 0
+      for (const byte of header) sum += byte
+      header.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8, "ascii")
+      const pad = Buffer.alloc((512 - (data.length % 512)) % 512)
+      return gzipSync(Buffer.concat([header, data, pad, Buffer.alloc(1024)]))
+    }
+
+    const tarballBytes = makeSingleFileTarGz("fork-owner-repo-fedcba9/src/pr.js", "export const pr = 1\n")
+
+    const makeRevisionMock = (serveTarball: boolean) => {
+      const requestedUrls: string[] = []
+      const fetchMock = vi.fn(async (input: unknown) => {
+        const url = String(input)
+        requestedUrls.push(url)
+        if (url.includes("signatures.json")) {
+          return new Response(JSON.stringify(SIGNATURES), { status: 200 })
+        }
+        if (url.includes("api.npmjs.org")) {
+          return new Response(JSON.stringify({ downloads: 500_000 }), { status: 200 })
+        }
+        if (url === EXPECTED_COMMIT_URL) {
+          return new Response(JSON.stringify({ sha: PR_HEAD_SHA }), { status: 200 })
+        }
+        if (url === EXPECTED_TREE_URL) {
+          return new Response(
+            JSON.stringify({
+              sha: PR_HEAD_SHA,
+              truncated: false,
+              tree: [{ path: "src/pr.js", type: "blob", sha: "blob1", url: "blob1" }]
+            }),
+            { status: 200 }
+          )
+        }
+        if (serveTarball && url === EXPECTED_TARBALL_URL) {
+          return new Response(tarballBytes, { status: 200, headers: { "content-type": "application/gzip" } })
+        }
+        if (url === EXPECTED_CONTENT_URL) {
+          return new Response(
+            JSON.stringify({ content: Buffer.from("export const pr = 1\n", "utf8").toString("base64") }),
+            { status: 200 }
+          )
+        }
+        if (url === BASE) {
+          return new Response(JSON.stringify({ default_branch: "main" }), { status: 200 })
+        }
+        return new Response("{}", { status: 404 })
+      })
+      return { requestedUrls, fetchMock }
+    }
+
+    // 1. Default snapshot (tarball) mode
+    const tarballRun = makeRevisionMock(true)
+    global.fetch = tarballRun.fetchMock as unknown as typeof fetch
+    const tarballCode = await runScan("https://github.com/fork-owner/repo", { ref: PR_HEAD_SHA, json: true })
+    expect(tarballCode).toBe(EXIT.LOW)
+    const tarballResult = JSON.parse(logs.join("\n"))
+    expect(tarballResult.verdict).toBe("low")
+    expect(tarballResult.commitSha).toBe(PR_HEAD_SHA)
+    expect(tarballResult.coverage.readMode).toBe("tarball")
+    expect(tarballResult.repo).toMatchObject({ owner: "fork-owner", repo: "repo", branch: PR_HEAD_SHA })
+    expect(tarballRun.requestedUrls).toContain(EXPECTED_COMMIT_URL)
+    expect(tarballRun.requestedUrls).toContain(EXPECTED_TARBALL_URL)
+    expect(tarballRun.requestedUrls).not.toContain(`${BASE}/commits/main`)
+    expect(tarballRun.requestedUrls).not.toContain(`${BASE}/tarball/main`)
+    expect(tarballRun.requestedUrls).not.toContain(`${BASE}/git/trees/main?recursive=1`)
+
+    // 2. Per-file (--no-tarball) mode
+    logs = []
+    const perFileRun = makeRevisionMock(false)
+    global.fetch = perFileRun.fetchMock as unknown as typeof fetch
+    const perFileCode = await runScan("https://github.com/fork-owner/repo", {
+      ref: PR_HEAD_SHA,
+      json: true,
+      tarball: false
+    })
+    expect(perFileCode).toBe(EXIT.LOW)
+    const perFileResult = JSON.parse(logs.join("\n"))
+    expect(perFileResult.verdict).toBe("low")
+    expect(perFileResult.commitSha).toBe(PR_HEAD_SHA)
+    expect(perFileResult.coverage.readMode).toBe("per-file")
+    expect(perFileRun.requestedUrls).toContain(EXPECTED_COMMIT_URL)
+    expect(perFileRun.requestedUrls).toContain(EXPECTED_TREE_URL)
+    expect(perFileRun.requestedUrls).toContain(EXPECTED_CONTENT_URL)
+    expect(perFileRun.requestedUrls).not.toContain(`${BASE}/commits/main`)
+    expect(perFileRun.requestedUrls).not.toContain(`${BASE}/git/trees/main?recursive=1`)
   })
 
   it("critical finding → exit 3 (high)", async () => {

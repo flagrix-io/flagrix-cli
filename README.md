@@ -72,25 +72,91 @@ on its own.
 works, and piped stdout is still JSON unless `--format` says otherwise.
 
 - `markdown` (or `md`): a report with the target, verdict notes, findings
-  sorted by severity, and sanitized code evidence. Hardcoded secret values are
-  redacted.
-- `sarif`: SARIF 2.1.0 for GitHub Code Scanning
+  sorted by severity, and sanitized code evidence. Evidence on recognized
+  secret findings is redacted (other findings on the same line can still quote
+  raw source, so keep reports with source evidence out of public CI logs).
+- `sarif`: SARIF 2.1.0 aimed at GitHub Code Scanning
   (`github/codeql-action/upload-sarif`), with `security-severity` on each rule,
   relative locations, `partialFingerprints`, and `versionControlProvenance`
-  for GitHub targets. `flagrix scan` exits `2` on MEDIUM and `3` on HIGH, so
-  in CI run it with `continue-on-error: true` (or upload under `if: always()`),
-  or the report never gets uploaded:
+  for GitHub targets. Evidence on recognized secret findings is redacted. Run
+  the pinned CLI from a clean directory under `$RUNNER_TEMP` (never inside the
+  untrusted checkout) and write the SARIF file outside the workspace, before
+  any install, build, or script execution. Because `flagrix scan` exits non-zero
+  on MEDIUM (`2`), HIGH (`3`), incomplete (`4`), or error (`1`), use
+  `continue-on-error: true` so the workflow still attempts to upload a
+  generated SARIF report, then fail the job if the scan did not return `low` or
+  failed to produce valid SARIF (see
+  [docs/agent-gating.md](docs/agent-gating.md#ci) for fail-closed PR gating
+  recipes):
 
 ```yaml
-- name: Scan with Flagrix
-  continue-on-error: true
-  run: npx flagrix scan . --format sarif > flagrix.sarif
-- name: Upload SARIF
-  if: always()
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: flagrix.sarif
+name: Flagrix SARIF
+on: pull_request
+
+permissions:
+  contents: read
+  security-events: write
+  # actions: read  # required for private repositories using Code Scanning
+
+jobs:
+  flagrix-sarif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scan with Flagrix (before install or build)
+        id: flagrix
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          SCAN_WORK="$(mktemp -d "$RUNNER_TEMP/flagrix-sarif.XXXXXX")"
+          SARIF_FILE="$SCAN_WORK/flagrix.sarif"
+          set +e
+          (
+            cd "$SCAN_WORK" || exit 1
+            npx -y flagrix@0.17.0 scan "$GITHUB_WORKSPACE" --format sarif > "$SARIF_FILE"
+          )
+          code=$?
+          set -e
+          if node -e '
+            const fs = require("node:fs");
+            try {
+              const doc = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const run = Array.isArray(doc?.runs) ? doc.runs[0] : null;
+              if (
+                doc?.version !== "2.1.0" ||
+                run?.tool?.driver?.name !== "Flagrix" ||
+                !Array.isArray(run?.results)
+              ) {
+                process.exit(1);
+              }
+            } catch {
+              process.exit(1);
+            }
+          ' "$SARIF_FILE"; then
+            {
+              echo "has_sarif=true"
+              echo "sarif_file=$SARIF_FILE"
+            } >> "$GITHUB_OUTPUT"
+            exit "$code"
+          fi
+          echo "has_sarif=false" >> "$GITHUB_OUTPUT"
+          if [ "$code" -ne 0 ]; then exit "$code"; else exit 1; fi
+      - name: Upload SARIF
+        if: always() && steps.flagrix.outputs.has_sarif == 'true'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ steps.flagrix.outputs.sarif_file }}
+      - name: Fail if Flagrix did not return low
+        if: steps.flagrix.outcome != 'success' || steps.flagrix.outputs.has_sarif != 'true'
+        run: exit 1
 ```
+
+  SARIF upload requires GitHub Code Scanning eligibility and `security-events: write`
+  (GitHub supports SARIF uploads on `pull_request` events, subject to repository
+  and organization workflow token settings). On exit `1`, no SARIF file may be
+  generated and the job fails closed.
 
 - `json`: the full machine-readable scan report (`verdict`, `coverage`,
   `rulesVersion`, `executedConfigFloor`, `findings`).
