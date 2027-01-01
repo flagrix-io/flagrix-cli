@@ -168,13 +168,78 @@ stderr.
 
 ## CI
 
+Run Flagrix fail-closed in pull request workflows — before any `npm install`,
+build, test, or repository script executes. Pin the CLI version (for example
+`flagrix@0.17.0`) so CI runs an explicit release.
+
+Both patterns below fail the job on any non-zero exit (`1` scan failed, `2`
+medium, `3` high, `4` incomplete), missing report, or revision mismatch. Note
+that incomplete coverage (`coverage.complete === false`) can also accompany
+`medium` or `high` verdicts (which already exit `2` or `3`), while a `low`
+result over partial coverage exits `4` (`verdict: "incomplete"`). Exit `0`
+(`verdict: "low"`) only means no blocking indicators were found in the files
+checked — it grants eligibility for human review and **does not guarantee the
+repository is safe**.
+
+### Option A — Pre-checkout PR head scan
+
+Pass `--ref` explicitly with the PR head commit SHA. Scanning
+`head.repo.html_url` without `--ref` scans the fork's default branch instead of
+the pull request head commit. Save raw `--json` output to a file rather than
+printing it to public CI logs, because `--json` does **not** redact hardcoded
+secrets (unlike `--format markdown` or `--format sarif`).
+
 ```yaml
-- name: Gate on Flagrix scan
-  run: npx -y flagrix scan ${{ github.event.pull_request.head.repo.html_url }}
+- name: Gate on Flagrix scan (PR head commit)
   env:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    HEAD_REPO_URL: ${{ github.event.pull_request.head.repo.html_url }}
+    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  run: |
+    set -euo pipefail
+    if [ -z "$HEAD_REPO_URL" ] || [ -z "$HEAD_SHA" ]; then
+      echo "Missing PR head repository URL or commit SHA (deleted fork?)" >&2
+      exit 1
+    fi
+    REPORT="$RUNNER_TEMP/flagrix-report.json"
+    npx -y flagrix@0.17.0 scan "$HEAD_REPO_URL" --ref "$HEAD_SHA" --json > "$REPORT"
+    node -e '
+      const fs = require("node:fs");
+      const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+      if (report.verdict !== "low") {
+        console.error(`Flagrix verdict is "${report.verdict}" (expected "low").`);
+        process.exit(1);
+      }
+      if (report.commitSha !== process.argv[2]) {
+        console.error(`Commit SHA mismatch: scanned ${report.commitSha}, expected ${process.argv[2]}.`);
+        process.exit(1);
+      }
+    ' "$REPORT" "$HEAD_SHA"
 ```
 
-A non-zero exit fails the job (2/3 = risk verdicts, 1 = scan error, 4 = the
-scan read too little of the repository to give a verdict — commonly GitHub's
-60 req/h limit, which `GITHUB_TOKEN` above raises to 5,000/h).
+Passing `GITHUB_TOKEN` raises the limit above GitHub's 60 req/h unauthenticated
+cap. If you retain `$REPORT`, upload it only to an access-restricted artifact,
+or generate `--format markdown` / `--format sarif` for redacted output.
+
+### Option B — Post-checkout simulated merge commit scan
+
+On `pull_request`, `actions/checkout` checks out GitHub's simulated merge
+commit (`refs/pull/<n>/merge`) without running repository scripts. Keep
+`persist-credentials: false` and run Flagrix **before** any install, build, or
+script execution (and put later install/build jobs behind `needs:`). Pass
+`--format markdown` (or redirect `--json` to `$RUNNER_TEMP`) so non-TTY CI
+does not print unredacted raw JSON to public logs:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    persist-credentials: false
+- name: Gate on Flagrix scan (simulated merge commit)
+  run: npx -y flagrix@0.17.0 scan . --format markdown
+```
+
+`flagrix scan .` runs offline (no GitHub API calls or rate limits, never runs
+`git`), scans the exact simulated merge commit that subsequent steps would
+build, and redacts hardcoded secrets in Markdown output. Pull requests can also
+modify workflow files under `.github/workflows/`, so review workflow changes
+manually as well.

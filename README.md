@@ -77,19 +77,35 @@ works, and piped stdout is still JSON unless `--format` says otherwise.
 - `sarif`: SARIF 2.1.0 for GitHub Code Scanning
   (`github/codeql-action/upload-sarif`), with `security-severity` on each rule,
   relative locations, `partialFingerprints`, and `versionControlProvenance`
-  for GitHub targets. `flagrix scan` exits `2` on MEDIUM and `3` on HIGH, so
-  in CI run it with `continue-on-error: true` (or upload under `if: always()`),
-  or the report never gets uploaded:
+  for GitHub targets. Hardcoded secret values are redacted. Run Flagrix before
+  any install, build, or script execution, and pin the CLI version. Because
+  `flagrix scan` exits non-zero on MEDIUM (`2`), HIGH (`3`), incomplete (`4`),
+  or error (`1`), run it with `continue-on-error: true` so the SARIF file still
+  uploads, then fail the job when the scan did not return `low` (see
+  [docs/agent-gating.md](docs/agent-gating.md#ci) for fail-closed PR gating
+  recipes):
 
 ```yaml
-- name: Scan with Flagrix
+- uses: actions/checkout@v4
+  with:
+    persist-credentials: false
+- name: Scan with Flagrix (before install or build)
+  id: flagrix
   continue-on-error: true
-  run: npx flagrix scan . --format sarif > flagrix.sarif
+  run: |
+    set +e
+    npx -y flagrix@0.17.0 scan . --format sarif > flagrix.sarif
+    code=$?
+    [ -s flagrix.sarif ] || rm -f flagrix.sarif
+    exit "$code"
 - name: Upload SARIF
-  if: always()
+  if: always() && hashFiles('flagrix.sarif') != ''
   uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: flagrix.sarif
+- name: Fail if Flagrix did not return low
+  if: steps.flagrix.outcome != 'success'
+  run: exit 1
 ```
 
 - `json`: the full machine-readable scan report (`verdict`, `coverage`,

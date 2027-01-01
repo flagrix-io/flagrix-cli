@@ -121,6 +121,55 @@ describe("flagrix scan — exit codes and JSON", () => {
     expect(result.repo).toMatchObject({ owner: "acme", repo: "clean" })
   })
 
+  it("GitHub URL with --ref <sha> scans the explicit revision instead of the default branch", async () => {
+    const PR_HEAD_SHA = "fedcba9876543210fedcba9876543210fedcba98"
+    const requestedUrls: string[] = []
+    global.fetch = vi.fn(async (input: unknown) => {
+      const url = String(input)
+      requestedUrls.push(url)
+      if (url.includes("signatures.json")) {
+        return new Response(JSON.stringify(SIGNATURES), { status: 200 })
+      }
+      if (url.includes("api.npmjs.org")) {
+        return new Response(JSON.stringify({ downloads: 500_000 }), { status: 200 })
+      }
+      const commitMatch = url.match(/\/commits\/([^/?]+)$/)
+      if (commitMatch) {
+        return new Response(JSON.stringify({ sha: commitMatch[1] }), { status: 200 })
+      }
+      if (url.includes(`/git/trees/${PR_HEAD_SHA}`)) {
+        return new Response(
+          JSON.stringify({
+            sha: PR_HEAD_SHA,
+            truncated: false,
+            tree: [{ path: "src/pr.js", type: "blob", sha: "blob1", url: "blob1" }]
+          }),
+          { status: 200 }
+        )
+      }
+      if (url.includes(`/contents/src/pr.js?ref=${PR_HEAD_SHA}`)) {
+        return new Response(
+          JSON.stringify({ content: Buffer.from("export const pr = 1\n", "utf8").toString("base64") }),
+          { status: 200 }
+        )
+      }
+      if (/api\.github\.com\/repos\/[^/]+\/[^/]+$/.test(url)) {
+        return new Response(JSON.stringify({ default_branch: "main" }), { status: 200 })
+      }
+      return new Response("{}", { status: 404 })
+    }) as unknown as typeof fetch
+
+    const code = await runScan("https://github.com/fork-owner/repo", { ref: PR_HEAD_SHA, json: true })
+    expect(code).toBe(EXIT.LOW)
+    const result = JSON.parse(logs.join("\n"))
+    expect(result.verdict).toBe("low")
+    expect(result.commitSha).toBe(PR_HEAD_SHA)
+    expect(result.repo).toMatchObject({ owner: "fork-owner", repo: "repo", branch: PR_HEAD_SHA })
+    expect(requestedUrls.some((u) => u.includes(`/commits/${PR_HEAD_SHA}`))).toBe(true)
+    expect(requestedUrls.some((u) => u.includes(`/git/trees/${PR_HEAD_SHA}`))).toBe(true)
+    expect(requestedUrls.some((u) => u.includes("/commits/main") || u.includes("/git/trees/main"))).toBe(false)
+  })
+
   it("critical finding → exit 3 (high)", async () => {
     global.fetch = mockApi({
       "src/t.js": `const c = document.cookie\ndocument.addEventListener("keydown", (e) => sendCapturedKey(e.key))\n`
