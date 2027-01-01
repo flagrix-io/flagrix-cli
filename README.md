@@ -90,6 +90,9 @@ works, and piped stdout is still JSON unless `--format` says otherwise.
   recipes):
 
 ```yaml
+name: Flagrix SARIF
+on: pull_request
+
 permissions:
   contents: read
   security-events: write
@@ -111,7 +114,7 @@ jobs:
           SARIF_FILE="$SCAN_WORK/flagrix.sarif"
           set +e
           (
-            cd "$SCAN_WORK"
+            cd "$SCAN_WORK" || exit 1
             npx -y flagrix@0.17.0 scan "$GITHUB_WORKSPACE" --format sarif > "$SARIF_FILE"
           )
           code=$?
@@ -120,7 +123,14 @@ jobs:
             const fs = require("node:fs");
             try {
               const doc = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-              if (!doc || !Array.isArray(doc.runs)) process.exit(1);
+              const run = Array.isArray(doc?.runs) ? doc.runs[0] : null;
+              if (
+                doc?.version !== "2.1.0" ||
+                run?.tool?.driver?.name !== "Flagrix" ||
+                !Array.isArray(run?.results)
+              ) {
+                process.exit(1);
+              }
             } catch {
               process.exit(1);
             }
@@ -143,10 +153,10 @@ jobs:
         run: exit 1
 ```
 
-  SARIF upload requires GitHub Code Scanning eligibility and a token with
-  `security-events: write` (note that `pull_request` workflows from forks
-  receive a read-only `GITHUB_TOKEN`, so upload will not succeed on fork PRs).
-  On exit `1`, no SARIF file may be generated and the job fails closed.
+  SARIF upload requires GitHub Code Scanning eligibility and `security-events: write`
+  (GitHub supports SARIF uploads on `pull_request` events, subject to repository
+  and organization workflow token settings). On exit `1`, no SARIF file may be
+  generated and the job fails closed.
 
 - `json`: the full machine-readable scan report (`verdict`, `coverage`,
   `rulesVersion`, `executedConfigFloor`, `findings`).

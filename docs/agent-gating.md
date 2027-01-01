@@ -208,6 +208,9 @@ fork that `GITHUB_TOKEN` cannot read. Do not pass broader credentials to
 untrusted PR workflows — use Option B instead when scanning private-fork PRs.
 
 ```yaml
+name: Flagrix PR Gate (Head Commit)
+on: pull_request
+
 permissions:
   contents: read
 
@@ -269,6 +272,9 @@ commit (`refs/pull/<n>/merge`) without running repository scripts. Keep
 install/build jobs behind `needs:`):
 
 ```yaml
+name: Flagrix PR Gate (Merge Commit)
+on: pull_request
+
 permissions:
   contents: read
 
