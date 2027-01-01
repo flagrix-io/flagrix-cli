@@ -1,4 +1,8 @@
-import { getRiskLevel, RISK_THRESHOLDS } from "@flagrix/scanner-core"
+import {
+  raisesExecutedConfigFloor,
+  raisesTargetedMediumFloor,
+  RISK_THRESHOLDS,
+} from "@flagrix/scanner-core"
 import type { GitHubScanResult } from "@flagrix/scanner-core"
 
 export interface ExecutedConfigFloor {
@@ -41,7 +45,10 @@ export function executedConfigFloor(
   }
   const files = new Set<string>()
   for (const finding of result.findings) {
-    if (finding.file && getRiskLevel(0, [finding]) === "medium") files.add(finding.file)
+    if (finding.file && raisesExecutedConfigFloor(finding)) files.add(finding.file)
+  }
+  if (files.size === 0 && result.findings.some((finding) => raisesTargetedMediumFloor(finding))) {
+    return null
   }
   const list = [...files]
   return { files: list, reason: describeExecutedConfigFloor(list) }

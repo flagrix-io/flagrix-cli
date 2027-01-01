@@ -417,6 +417,7 @@
       "expectedDetectionCategories": [
         "AI_INSTRUCTION_INJECTION_HTML_COMMENT"
       ],
+      "minimumExpectedVerdict": "medium",
       "target": {
         "kind": "fixture",
         "files": {
@@ -434,6 +435,7 @@
       "expectedDetectionCategories": [
         "ENCODED_SHELL_ONELINER"
       ],
+      "minimumExpectedVerdict": "medium",
       "target": {
         "kind": "fixture",
         "files": {
@@ -451,6 +453,7 @@
       "expectedDetectionCategories": [
         "GHA_SECRETS_DUMP"
       ],
+      "minimumExpectedVerdict": "medium",
       "target": {
         "kind": "fixture",
         "files": {
