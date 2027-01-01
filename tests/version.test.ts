@@ -21,6 +21,13 @@ const root = join(import.meta.dirname, "..")
 const read = (name: string) => readFileSync(join(root, name), "utf8")
 const packageVersion = JSON.parse(read("package.json")).version as string
 
+const FLAGRIX_SEMVER_PIN_RE =
+  /\bflagrix@\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?![0-9A-Za-z_+-]|\.[0-9A-Za-z])/g
+
+function extractFlagrixPins(text: string): string[] {
+  return text.match(FLAGRIX_SEMVER_PIN_RE) ?? []
+}
+
 describe("version consistency", () => {
   it("has a plain semver version in package.json", () => {
     expect(packageVersion).toMatch(/^\d+\.\d+\.\d+(?:-[\w.]+)?$/)
@@ -59,5 +66,43 @@ describe("version consistency", () => {
     expect(hooks.hooks.PreToolUse[0].hooks[0].command).toMatch(
       new RegExp(`\\s${pinned.replaceAll(".", "\\.")}(?:\\s|$)`)
     )
+  })
+
+  it("extracts flagrix@<semver> pins accurately next to punctuation, prereleases, and build metadata", () => {
+    expect(
+      extractFlagrixPins(
+        "Use flagrix@0.17.0. Also flagrix@0.17.0-rc.1. and flagrix@0.17.0+build.42, (flagrix@0.18.0), flagrix@flagrix-io, flagrix@<version>."
+      )
+    ).toEqual([
+      "flagrix@0.17.0",
+      "flagrix@0.17.0-rc.1",
+      "flagrix@0.17.0+build.42",
+      "flagrix@0.18.0",
+    ])
+  })
+
+  it("keeps every flagrix@<semver> pin in docs, plugin manifests, and hooks in sync with package.json", () => {
+    const expected = `flagrix@${packageVersion}`
+    const filesWithRequiredPins = [
+      "README.md",
+      "docs/agent-gating.md",
+      ".claude-plugin/plugin.json",
+      "hooks/hooks.json",
+      "hooks/flagrix-clone-gate.sh",
+    ]
+    const allCheckedFiles = [
+      ...filesWithRequiredPins,
+      ".claude-plugin/marketplace.json",
+    ]
+
+    for (const file of allCheckedFiles) {
+      const pins = extractFlagrixPins(read(file))
+      if (filesWithRequiredPins.includes(file)) {
+        expect(pins.length, `${file} should contain at least one flagrix@<semver> pin`).toBeGreaterThan(0)
+      }
+      for (const pin of pins) {
+        expect(pin, `${file} has stale pin ${pin}; expected ${expected}`).toBe(expected)
+      }
+    }
   })
 })

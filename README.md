@@ -44,11 +44,20 @@ and never unpacked to disk, and symlinks are never followed. Path traversal
 and decompression bombs come back as high-risk findings. Compressed size,
 unpacked size, entry count and file size are all capped.
 
-In a folder, `node_modules/` and git's object and ref stores (`.git/objects/`,
-`.git/logs/`, `.git/refs/`) are skipped. The files git runs are still read:
-`.git/config`, `.git/config.worktree`, `.git/hooks/*`,
+In a local folder, git's heavy object and ref stores (`.git/objects/`,
+`.git/logs/`, `.git/refs/`) are skipped, while the files git runs are still
+read: `.git/config`, `.git/config.worktree`, `.git/hooks/*`,
 `.git/modules/**/config`, `.git/worktrees/*/config.worktree`, `.git` gitfiles,
-bare repo configs and in-tree `[include]` targets.
+bare repo configs and in-tree `[include]` targets. `node_modules/` is **not**
+skipped outright: local folder scans defer `node_modules/` until after the rest
+of the project tree and inspect it within a shared 2,000-entry budget across
+discovered `node_modules/` folders and up to 12 folder levels deep, and
+archives include bundled `node_modules/` within the archive entry and size
+caps. Exceeding 2,000 entries stops `node_modules/` listing and exceeding 12
+levels skips that subtree (both set `tree-truncated` and `listingCut: true`),
+turning an otherwise low result into `incomplete` (exit 4) while medium and
+high verdicts keep their usual exit codes — scan local folders **before**
+running `npm install`.
 
 Why `.git/` matters: `git clone` creates a fresh `.git/` and never copies the
 remote's hooks or config, and GitHub's Download ZIP has no `.git/` at all. A
@@ -115,7 +124,7 @@ jobs:
           set +e
           (
             cd "$SCAN_WORK" || exit 1
-            npx -y flagrix@0.17.0 scan "$GITHUB_WORKSPACE" --format sarif > "$SARIF_FILE"
+            npx -y flagrix@0.18.0 scan "$GITHUB_WORKSPACE" --format sarif > "$SARIF_FILE"
           )
           code=$?
           set -e
@@ -269,11 +278,20 @@ In `--json` output, read `verdict` and `coverage` rather than `riskLevel`:
   whether a token was in use, and `retryAt` is there when GitHub gave a time.
 - `coverage.reason` is `"tree-truncated"` when GitHub truncates the tree or a
   local listing stops early. Local scans stop at an unreadable folder,
-  100,000 entries or more than 64 folder levels. Only `node_modules/` and Git's internal
-  folders such as `.git/objects/` are skipped, so a big `.venv/`, `target/` or
-  `.next/` counts too. The files past that point were never listed, so a low
-  result there is `"incomplete"` and exits 4. For local scans, stderr names the folder or the
-  limit. Archives flag their own limits as findings.
+  100,000 entries, more than 64 folder levels, or inside `node_modules/` after
+  a shared budget of 2,000 entries across discovered `node_modules/` folders
+  (subtrees deeper than 12 levels inside `node_modules/` are skipped while
+  sibling traversal continues). Only Git's internal folders such as
+  `.git/objects/` are skipped outright, so a big `.venv/`, `target/`, `.next/`,
+  or an already-installed `node_modules/` counts too. Hitting those bounds
+  marks coverage truncated (`tree-truncated`, `listingCut: true`) and turns a
+  low result into `"incomplete"` (exit 4) while medium and high verdicts keep
+  their usual exit codes, so scan local folders **before** running
+  `npm install` — an already-installed `node_modules/` with more than 2,000
+  entries intentionally turns a low result into `"incomplete"`. For local
+  scans, stderr names the folder or the limit. Archives include bundled
+  `node_modules/` within their own entry and size caps and flag limit
+  violations as findings.
 - `coverage.reason` is `"executed-file-too-large"` when a file that runs on
   its own was over the 1 MB read limit: a Git hook or Git config, an install
   script or a file it loads, or a config an editor or agent runs. A second

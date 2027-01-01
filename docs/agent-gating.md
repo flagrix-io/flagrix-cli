@@ -170,7 +170,7 @@ stderr.
 
 Run Flagrix fail-closed in pull request workflows — before any `npm install`,
 build, test, or repository script executes, and always invoke the pinned CLI
-(for example `flagrix@0.17.0`) from a clean directory outside the untrusted
+(for example `flagrix@0.18.0`) from a clean directory outside the untrusted
 checkout so a PR cannot influence npm/npx resolution via `.npmrc` or local
 packages.
 
@@ -233,7 +233,7 @@ jobs:
           REPORT="$SCAN_WORK/report.json"
           (
             cd "$SCAN_WORK"
-            npx -y flagrix@0.17.0 scan "$HEAD_REPO_URL" --ref "$HEAD_SHA" --json > "$REPORT"
+            npx -y flagrix@0.18.0 scan "$HEAD_REPO_URL" --ref "$HEAD_SHA" --json > "$REPORT"
           )
           node -e '
             const fs = require("node:fs");
@@ -300,7 +300,7 @@ jobs:
           REPORT="$SCAN_WORK/report.json"
           (
             cd "$SCAN_WORK"
-            npx -y flagrix@0.17.0 scan "$GITHUB_WORKSPACE" --json > "$REPORT"
+            npx -y flagrix@0.18.0 scan "$GITHUB_WORKSPACE" --json > "$REPORT"
           )
           node -e '
             const fs = require("node:fs");
