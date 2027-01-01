@@ -14,7 +14,7 @@
  */
 
 import { constants as fsConstants, createReadStream, existsSync } from "node:fs"
-import { lstat, open, readdir, readFile, readlink, realpath, stat } from "node:fs/promises"
+import { lstat, open, opendir, readdir, readFile, readlink, realpath, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { basename, join, resolve } from "node:path"
 import { createGunzip, createInflateRaw } from "node:zlib"
@@ -47,6 +47,8 @@ export const MAX_ARCHIVE_PATH_LENGTH = 4096
 export const MAX_ARCHIVE_SEGMENT_LENGTH = 512
 export const MAX_LOCAL_ENTRIES = 100_000
 export const MAX_LOCAL_DIR_DEPTH = 64
+export const MAX_LOCAL_NODE_MODULES_ENTRIES = 2_000
+export const MAX_LOCAL_NODE_MODULES_DEPTH = 12
 const MAX_ARCHIVE_FINDINGS_PER_PATTERN = 50
 const MAX_MAC_METADATA_BODY_BYTES = 64 * 1024
 
@@ -103,6 +105,7 @@ const PRESERVED_TOP_DIRS = new Set([
   "config",
   "dist",
   "build",
+  "node_modules",
 ])
 
 export interface LocalTargetTree {
@@ -316,7 +319,8 @@ function commonWrapperPrefix(paths: readonly string[]): string | null {
     const slash = p.indexOf("/")
     if (slash === -1) return null
     const first = p.slice(0, slash)
-    if (!first || first.startsWith(".") || PRESERVED_TOP_DIRS.has(first.toLowerCase())) {
+    const canonFirst = canonicalizePathSegment(first)
+    if (!canonFirst || canonFirst.startsWith(".") || PRESERVED_TOP_DIRS.has(canonFirst)) {
       return null
     }
     if (wrapper === null) wrapper = first
@@ -795,10 +799,16 @@ interface LocalFileIdentity {
 
 export async function readLocalDirectory(
   inputPath: string,
-  // Lets tests hit the entry cap without creating 100,000 files.
-  limits: { maxEntries?: number } = {}
+  // Lets tests hit the entry caps without creating tens of thousands of files.
+  limits: {
+    maxEntries?: number
+    maxNodeModulesEntries?: number
+    maxNodeModulesDepth?: number
+  } = {}
 ): Promise<LocalTargetTree> {
   const maxEntries = limits.maxEntries ?? MAX_LOCAL_ENTRIES
+  const maxNodeModulesEntries = limits.maxNodeModulesEntries ?? MAX_LOCAL_NODE_MODULES_ENTRIES
+  const maxNodeModulesDepth = limits.maxNodeModulesDepth ?? MAX_LOCAL_NODE_MODULES_DEPTH
   const expanded = expandHomePath(inputPath)
   const resolvedRoot = await realpath(expanded)
   const rootInfo = await stat(resolvedRoot)
@@ -812,11 +822,13 @@ export async function readLocalDirectory(
   const observedLinks: Array<{ path: string; target: string | null }> = []
   const fileIdentities = new Map<string, LocalFileIdentity>()
   const observedDirs: string[] = []
+  const pendingNodeModules: Array<{ absPath: string; relPath: string; depth: number }> = []
   // Map each walked relative path directly to its real on-disk absPath so
   // POSIX filenames containing literal backslashes (`src\index.js`) are read
   // verbatim without mangling `\` into `/`.
   const absPathByRel = new Map<string, string>()
   let visitedEntries = 0
+  let visitedNodeModulesEntries = 0
   let treeTruncated = false
   let listingNote: string | undefined
   // Only the first reason is named; later ones add nothing a user can act on.
@@ -825,43 +837,92 @@ export async function readLocalDirectory(
     listingNote ??= note
   }
 
-  async function walk(absDir: string, relDir: string, depth: number): Promise<void> {
+  async function walk(
+    absDir: string,
+    relDir: string,
+    depth: number,
+    nodeModulesDepth: number | null = null
+  ): Promise<void> {
     if (depth > MAX_LOCAL_DIR_DEPTH) {
       stopListing(
         `listing skipped ${formatDisplayLabel(relDir, true)}: deeper than ${MAX_LOCAL_DIR_DEPTH} folders`
       )
       return
     }
-    // Once the entry cap is hit, don't read the folders still waiting.
-    if (treeTruncated && visitedEntries >= maxEntries) return
-    let dirEntries
-    try {
-      dirEntries = await readdir(absDir, { withFileTypes: true })
-    } catch {
-      // Don't hide unreadable directories as if the scan covered them.
-      stopListing(`could not open ${relDir ? formatDisplayLabel(relDir, true) : "the top folder"} to list it`)
-      if (relDir) {
-        const relSegs = relDir.split("/")
-        if (relSegs.length <= 2 && isGitDirSegment(relSegs[relSegs.length - 1]!)) {
-          observedDirs.push(`${relDir}/_`)
-        }
-      }
-      if (relDir && touchesSensitiveGitOrConfigPath(relDir, false)) {
-        pushArchiveFinding(
-          extraFindings,
-          "UNREADABLE_EXECUTED_CONFIG",
-          `Directory containing Git metadata or hooks (${relDir}) could not be read.`,
-          relDir,
-          "high",
-          "medium"
-        )
-      }
+    if (nodeModulesDepth !== null && nodeModulesDepth > maxNodeModulesDepth) {
+      stopListing(
+        `listing skipped ${formatDisplayLabel(relDir, true)}: deeper than ${maxNodeModulesDepth} folders inside node_modules`
+      )
       return
     }
-    // Only a folder with entries left unlisted makes the listing incomplete.
-    if (dirEntries.length > 0 && visitedEntries >= maxEntries) {
-      stopListing(`stopped listing after ${maxEntries.toLocaleString("en-US")} entries`)
-      return
+    // Once the entry cap is hit AND truncation is already recorded, don't read folders still waiting.
+    if (treeTruncated && visitedEntries >= maxEntries) return
+    if (treeTruncated && nodeModulesDepth !== null && visitedNodeModulesEntries >= maxNodeModulesEntries) return
+    let dirEntries: Array<import("node:fs").Dirent>
+    let truncatedInsideNodeModulesDir = false
+    if (nodeModulesDepth !== null) {
+      const remainingTotal = Math.max(0, maxEntries - visitedEntries)
+      const remainingNm = Math.max(0, maxNodeModulesEntries - visitedNodeModulesEntries)
+      const remaining = Math.min(remainingTotal, remainingNm)
+      let dirHandle
+      try {
+        dirHandle = await opendir(absDir)
+      } catch {
+        stopListing(`could not open ${relDir ? formatDisplayLabel(relDir, true) : "the top folder"} to list it`)
+        return
+      }
+      dirEntries = []
+      try {
+        for await (const dirent of dirHandle) {
+          if (dirEntries.length >= remaining) {
+            truncatedInsideNodeModulesDir = true
+            break
+          }
+          dirEntries.push(dirent)
+        }
+      } catch {
+        stopListing(`could not open ${relDir ? formatDisplayLabel(relDir, true) : "the top folder"} to list it`)
+        return
+      }
+      if (remaining === 0) {
+        if (truncatedInsideNodeModulesDir) {
+          stopListing(
+            remainingNm === 0
+              ? `stopped listing node_modules after ${maxNodeModulesEntries.toLocaleString("en-US")} entries`
+              : `stopped listing after ${maxEntries.toLocaleString("en-US")} entries`
+          )
+        }
+        return
+      }
+    } else {
+      try {
+        dirEntries = await readdir(absDir, { withFileTypes: true })
+      } catch {
+        // Don't hide unreadable directories as if the scan covered them.
+        stopListing(`could not open ${relDir ? formatDisplayLabel(relDir, true) : "the top folder"} to list it`)
+        if (relDir) {
+          const relSegs = relDir.split("/")
+          if (relSegs.length <= 2 && isGitDirSegment(relSegs[relSegs.length - 1]!)) {
+            observedDirs.push(`${relDir}/_`)
+          }
+        }
+        if (relDir && touchesSensitiveGitOrConfigPath(relDir, false)) {
+          pushArchiveFinding(
+            extraFindings,
+            "UNREADABLE_EXECUTED_CONFIG",
+            `Directory containing Git metadata or hooks (${relDir}) could not be read.`,
+            relDir,
+            "high",
+            "medium"
+          )
+        }
+        return
+      }
+      // Only a folder with entries left unlisted makes the listing incomplete.
+      if (dirEntries.length > 0 && visitedEntries >= maxEntries) {
+        stopListing(`stopped listing after ${maxEntries.toLocaleString("en-US")} entries`)
+        return
+      }
     }
     // Sort deterministically so scans produce identical ordering across
     // platforms. Regular files come first, so a flood of symlinks next to
@@ -872,7 +933,7 @@ export async function readLocalDirectory(
     // Record non-empty `.git` directories (even when all children inside them
     // are skipped Git state files like `HEAD` or `objects/`), while ignoring
     // empty `.git/` directories that Git does not treat as repositories.
-    if (dirEntries.length > 0 && relDir) {
+    if (dirEntries.length > 0 && relDir && nodeModulesDepth === null) {
       const relSegs = relDir.split("/")
       if (relSegs.length <= 2 && isGitDirSegment(relSegs[relSegs.length - 1]!)) {
         observedDirs.push(`${relDir}/${dirEntries[0]!.name}`)
@@ -887,7 +948,14 @@ export async function readLocalDirectory(
         stopListing(`stopped listing after ${maxEntries.toLocaleString("en-US")} entries`)
         return
       }
+      if (nodeModulesDepth !== null && visitedNodeModulesEntries >= maxNodeModulesEntries) {
+        stopListing(
+          `stopped listing node_modules after ${maxNodeModulesEntries.toLocaleString("en-US")} entries`
+        )
+        return
+      }
       visitedEntries++
+      if (nodeModulesDepth !== null) visitedNodeModulesEntries++
 
       const name = dirent.name
       const relPath = relDir ? `${relDir}/${name}` : name
@@ -908,14 +976,19 @@ export async function readLocalDirectory(
 
       if (dirent.isDirectory()) {
         const canonName = canonicalizePathSegment(name)
-        if (canonName === "node_modules") continue
-        if (depth === 0 && (canonName === "objects" || canonName === "refs")) {
+        if (nodeModulesDepth === null && canonName === "node_modules") {
+          // Defer node_modules/ until the project tree is listed so large
+          // installed dependency trees can never starve project files.
+          pendingNodeModules.push({ absPath, relPath, depth: depth + 1 })
+          continue
+        }
+        if (nodeModulesDepth === null && depth === 0 && (canonName === "objects" || canonName === "refs")) {
           observedDirs.push(relPath)
         }
         if (isSkippedGitPath(`${relPath}/_`)) continue
         // Preserve empty `objects`/`refs` directory markers outside `.git/` so
         // `scanFileTree` detects bare repositories even before any objects exist.
-        if (canonName === "objects" || canonName === "refs") {
+        if (nodeModulesDepth === null && (canonName === "objects" || canonName === "refs")) {
           entries.push({ path: relPath, type: "dir" })
         }
         subdirs.push({ absPath, relPath })
@@ -937,12 +1010,30 @@ export async function readLocalDirectory(
         entries.push({ path: relPath, type: "file" })
       }
     }
+    if (truncatedInsideNodeModulesDir) {
+      stopListing(
+        visitedNodeModulesEntries >= maxNodeModulesEntries
+          ? `stopped listing node_modules after ${maxNodeModulesEntries.toLocaleString("en-US")} entries`
+          : `stopped listing after ${maxEntries.toLocaleString("en-US")} entries`
+      )
+    }
     for (const sub of subdirs) {
-      await walk(sub.absPath, sub.relPath, depth + 1)
+      await walk(
+        sub.absPath,
+        sub.relPath,
+        depth + 1,
+        nodeModulesDepth === null ? null : nodeModulesDepth + 1
+      )
     }
   }
 
-  await walk(resolvedRoot, "", 0)
+  await walk(resolvedRoot, "", 0, null)
+  for (const nm of pendingNodeModules) {
+    if (treeTruncated && (visitedEntries >= maxEntries || visitedNodeModulesEntries >= maxNodeModulesEntries)) {
+      break
+    }
+    await walk(nm.absPath, nm.relPath, nm.depth, 0)
+  }
 
   const openFlags =
     fsConstants.O_RDONLY |
@@ -982,10 +1073,10 @@ export async function readLocalDirectory(
   }
 
   const detected = detectProjectRoots({
-    filePaths: [...regularFileSet],
-    dirPaths: observedDirs,
-    linkPaths: observedLinks.map((l) => l.path),
-    inTreeFileLinkPaths,
+    filePaths: [...regularFileSet].filter((p) => !isNodeModulesPath(p)),
+    dirPaths: observedDirs.filter((p) => !isNodeModulesPath(p)),
+    linkPaths: observedLinks.map((l) => l.path).filter((p) => !isNodeModulesPath(p)),
+    inTreeFileLinkPaths: inTreeFileLinkPaths.filter((p) => !isNodeModulesPath(p)),
     caseInsensitive: false,
   })
   const localRootIndex = createProjectRootIndex(detected.projectRoots, {
@@ -1737,7 +1828,7 @@ export async function readZipArchive(inputPath: string): Promise<LocalTargetTree
     // when it was checked above.
     if (genuineMetadata.has(item)) continue
 
-    if (isNodeModulesPath(relPath) || isSkippedGitPath(relPath)) continue
+    if (isSkippedGitPath(relPath)) continue
 
     // Detect duplicate or colliding paths (case-folded and Win32 trailing
     // dots/spaces). Fail closed and keep the last entry's bytes to match `unzip -o`.
@@ -2336,7 +2427,6 @@ function streamTarGzPass(
         // being stripped. They are still not scanned.
         const shouldKeep =
           size <= MAX_ARCHIVE_FILE_BYTES &&
-          !isNodeModulesPath(cleanPath) &&
           (!isSkippedGitPath(cleanPath) || (isMacMetaCandidate && size <= MAX_MAC_METADATA_BODY_BYTES)) &&
           (wantedRawPaths === null || wantedRawPaths.has(cleanPath))
 
@@ -2534,7 +2624,7 @@ export async function readTarGzArchive(inputPath: string): Promise<LocalTargetTr
     if (item.isMacMetaCandidate && cachedBody && isGenuineMacOsMetadata(item.path, cachedBody)) {
       continue
     }
-    if (isNodeModulesPath(relPath) || isSkippedGitPath(relPath)) continue
+    if (isSkippedGitPath(relPath)) continue
 
     // Detect duplicate or colliding paths (case-folded and Win32 trailing
     // dots/spaces). Fail closed and overwrite with the last entry to match `tar`.
